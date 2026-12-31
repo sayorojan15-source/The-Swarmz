@@ -6,5 +6,10 @@
   "entity.theswarm.drop_pod": "Bio Pod",
   "item.theswarm.skitterling_spawn_egg": "Skitterling Spawn Egg",
   "item.theswarm.reaver_spawn_egg": "Reaver Spawn Egg",
+  "entity.theswarm.spitter": "Spitter",
+  "entity.theswarm.bulwark": "Bulwark",
+  "entity.theswarm.acid_glob": "Acid Glob",
+  "item.theswarm.spitter_spawn_egg": "Spitter Spawn Egg",
+  "item.theswarm.bulwark_spawn_egg": "Bulwark Spawn Egg",
   "item.theswarm.broodheart_spawn_egg": "Broodheart Spawn Egg"
 }

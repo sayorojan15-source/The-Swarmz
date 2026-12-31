@@ -1,9 +1,12 @@
 package com.theswarm;
 
+import com.theswarm.entity.AcidGlob;
 import com.theswarm.entity.Broodheart;
+import com.theswarm.entity.Bulwark;
 import com.theswarm.entity.DropPod;
 import com.theswarm.entity.Reaver;
 import com.theswarm.entity.Skitterling;
+import com.theswarm.entity.Spitter;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -39,6 +42,17 @@ public final class Registry {
     public static final DeferredHolder<EntityType<?>, EntityType<DropPod>> DROP_POD = ENTITIES.register("drop_pod",
             () -> EntityType.Builder.<DropPod>of(DropPod::new, MobCategory.MISC).sized(1.2F, 2.2F).clientTrackingRange(12).updateInterval(1).build("drop_pod"));
 
+    public static final DeferredHolder<EntityType<?>, EntityType<Spitter>> SPITTER = ENTITIES.register("spitter",
+            () -> EntityType.Builder.of(Spitter::new, MobCategory.MONSTER).sized(1.1F, 1.3F).clientTrackingRange(8).build("spitter"));
+    public static final DeferredHolder<EntityType<?>, EntityType<Bulwark>> BULWARK = ENTITIES.register("bulwark",
+            () -> EntityType.Builder.of(Bulwark::new, MobCategory.MONSTER).sized(1.9F, 2.4F).clientTrackingRange(10).build("bulwark"));
+    public static final DeferredHolder<EntityType<?>, EntityType<AcidGlob>> ACID_GLOB = ENTITIES.register("acid_glob",
+            () -> EntityType.Builder.<AcidGlob>of(AcidGlob::new, MobCategory.MISC).sized(0.3F, 0.3F).clientTrackingRange(6).updateInterval(2).build("acid_glob"));
+
+    public static final DeferredItem<DeferredSpawnEggItem> SPITTER_EGG = ITEMS.register("spitter_spawn_egg",
+            () -> new DeferredSpawnEggItem(SPITTER, 0x8E6064, 0xAAFF3C, new Item.Properties()));
+    public static final DeferredItem<DeferredSpawnEggItem> BULWARK_EGG = ITEMS.register("bulwark_spawn_egg",
+            () -> new DeferredSpawnEggItem(BULWARK, 0x2A0E16, 0xD6C8A4, new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> SKITTERLING_EGG = ITEMS.register("skitterling_spawn_egg",
             () -> new DeferredSpawnEggItem(SKITTERLING, 0x421622, 0xAAFF3C, new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> REAVER_EGG = ITEMS.register("reaver_spawn_egg",

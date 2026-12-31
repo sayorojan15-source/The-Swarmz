@@ -77,6 +77,12 @@ public class DropPod extends Entity {
         for (int i = 0; i < (carriesHeart ? 2 : 4); i++) {
             Registry.SKITTERLING.get().spawn(level, center.offset(random.nextInt(3) - 1, 1, random.nextInt(3) - 1), MobSpawnType.EVENT);
         }
+        if (!carriesHeart && data.wave >= 1) {
+            Registry.SPITTER.get().spawn(level, center.above(), MobSpawnType.EVENT);
+        }
+        if (!carriesHeart && data.wave >= 2) {
+            Registry.REAVER.get().spawn(level, center.above(), MobSpawnType.EVENT);
+        }
         data.setDirty();
         discard();
     }

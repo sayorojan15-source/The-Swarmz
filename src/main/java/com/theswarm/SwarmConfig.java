@@ -7,7 +7,7 @@ public final class SwarmConfig {
 
     public static final ModConfigSpec SPEC;
     public static final ModConfigSpec.IntValue FIRST_DAY_MIN, FIRST_DAY_MAX, POD_INTERVAL, FIRST_WAVE_PODS, REPRIEVE_DAYS;
-    public static final ModConfigSpec.BooleanValue INFECT_EVERYTHING;
+    public static final ModConfigSpec.BooleanValue INFECT_EVERYTHING, BULWARK_BREAKS_BLOCKS;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -18,6 +18,8 @@ public final class SwarmConfig {
         REPRIEVE_DAYS = b.comment("Quiet days after you beat a wave").defineInRange("reprieveDays", 10, 1, 1000);
         INFECT_EVERYTHING = b.comment("false: only natural block types are infected. true: any breakable solid block")
                 .define("infectEverything", false);
+        BULWARK_BREAKS_BLOCKS = b.comment("Bulwarks smash weak blocks in their way (also needs the mobGriefing game rule)")
+                .define("bulwarkBreaksBlocks", true);
         SPEC = b.build();
     }
 }

@@ -24,7 +24,7 @@ public abstract class SwarmMob extends Monster {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
-        goalSelector.addGoal(3, new MeleeAttackGoal(this, 1.15, false));
+        addAttackGoal();
         goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.9));
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 8.0F));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
@@ -32,6 +32,10 @@ public abstract class SwarmMob extends Monster {
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
         targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, AbstractVillager.class, true));
         targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, IronGolem.class, true));
+    }
+
+    protected void addAttackGoal() {
+        goalSelector.addGoal(3, new MeleeAttackGoal(this, 1.15, false));
     }
 
     @Override

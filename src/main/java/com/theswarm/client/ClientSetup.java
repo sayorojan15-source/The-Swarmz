@@ -2,6 +2,7 @@ package com.theswarm.client;
 
 import com.theswarm.Registry;
 import com.theswarm.TheSwarm;
+import net.minecraft.client.renderer.entity.ThrownItemRenderer;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
@@ -15,6 +16,8 @@ public final class ClientSetup {
     public static void layers(EntityRenderersEvent.RegisterLayerDefinitions event) {
         event.registerLayerDefinition(SwarmRenderers.layer("skitterling"), Geometry::skitterling);
         event.registerLayerDefinition(SwarmRenderers.layer("reaver"), Geometry::reaver);
+        event.registerLayerDefinition(SwarmRenderers.layer("spitter"), Geometry::spitter);
+        event.registerLayerDefinition(SwarmRenderers.layer("bulwark"), Geometry::bulwark);
         event.registerLayerDefinition(SwarmRenderers.layer("broodheart"), Geometry::broodheart);
         event.registerLayerDefinition(SwarmRenderers.layer("drop_pod"), Geometry::drop_pod);
         event.registerLayerDefinition(SwarmRenderers.layer("hive_ship"), Geometry::hive_ship);
@@ -26,5 +29,8 @@ public final class ClientSetup {
         event.registerEntityRenderer(Registry.REAVER.get(), c -> new SwarmRenderers.Creature<>(c, "reaver", 0.7F));
         event.registerEntityRenderer(Registry.BROODHEART.get(), c -> new SwarmRenderers.Creature<>(c, "broodheart", 1.3F));
         event.registerEntityRenderer(Registry.DROP_POD.get(), SwarmRenderers.Pod::new);
+        event.registerEntityRenderer(Registry.SPITTER.get(), c -> new SwarmRenderers.Creature<>(c, "spitter", 0.7F));
+        event.registerEntityRenderer(Registry.BULWARK.get(), c -> new SwarmRenderers.Creature<>(c, "bulwark", 1.4F));
+        event.registerEntityRenderer(Registry.ACID_GLOB.get(), ThrownItemRenderer::new);
     }
 }

@@ -4,7 +4,7 @@ license="All Rights Reserved"
 
 [[mods]]
 modId="theswarm"
-version="0.1.0"
+version="0.2.0"
 displayName="The Swarm"
 description="Hive ships arrive, bio pods fall, and the infestation spreads."
 

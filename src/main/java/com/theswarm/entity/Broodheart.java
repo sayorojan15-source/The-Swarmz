@@ -76,12 +76,18 @@ public class Broodheart extends Monster {
 
     private void hatch(ServerLevel level) {
         if (!roomForMore(level)) return;
-        // after five minutes the nest starts producing Reavers too
-        boolean reaver = age > 6000 && random.nextInt(4) == 0;
-        EntityType<? extends SwarmMob> type = reaver ? Registry.REAVER.get() : Registry.SKITTERLING.get();
-        for (int i = 0; i < (reaver ? 1 : 2); i++) {
-            BlockPos pos = blockPosition().offset(random.nextInt(5) - 2, 1, random.nextInt(5) - 2);
-            type.spawn(level, pos, MobSpawnType.MOB_SUMMONED);
+        // the nest matures: Spitters after 3 minutes, Reavers after 5, one Bulwark after 10
+        if (age > 12000 && level.getEntitiesOfClass(Bulwark.class, getBoundingBox().inflate(40)).isEmpty()) {
+            Registry.BULWARK.get().spawn(level, blockPosition().offset(3, 1, 0), MobSpawnType.MOB_SUMMONED);
+        } else if (age > 6000 && random.nextInt(4) == 0) {
+            Registry.REAVER.get().spawn(level, blockPosition().above(), MobSpawnType.MOB_SUMMONED);
+        } else if (age > 3600 && random.nextInt(3) == 0) {
+            Registry.SPITTER.get().spawn(level, blockPosition().above(), MobSpawnType.MOB_SUMMONED);
+        } else {
+            for (int i = 0; i < 2; i++) {
+                BlockPos pos = blockPosition().offset(random.nextInt(5) - 2, 1, random.nextInt(5) - 2);
+                Registry.SKITTERLING.get().spawn(level, pos, MobSpawnType.MOB_SUMMONED);
+            }
         }
         level.sendParticles(ParticleTypes.ITEM_SLIME, getX(), getY() + 1, getZ(), 30, 1.0, 0.6, 1.0, 0.1);
     }

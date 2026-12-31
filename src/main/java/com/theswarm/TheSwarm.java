@@ -1,9 +1,10 @@
 package com.theswarm;
 
 import com.theswarm.entity.Broodheart;
-import com.theswarm.entity.DropPod;
+import com.theswarm.entity.Bulwark;
 import com.theswarm.entity.Reaver;
 import com.theswarm.entity.Skitterling;
+import com.theswarm.entity.Spitter;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -36,12 +37,16 @@ public class TheSwarm {
         event.put(Registry.SKITTERLING.get(), Skitterling.attributes().build());
         event.put(Registry.REAVER.get(), Reaver.attributes().build());
         event.put(Registry.BROODHEART.get(), Broodheart.attributes().build());
+        event.put(Registry.SPITTER.get(), Spitter.attributes().build());
+        event.put(Registry.BULWARK.get(), Bulwark.attributes().build());
     }
 
     private void creativeTab(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(Registry.SKITTERLING_EGG.get());
             event.accept(Registry.REAVER_EGG.get());
+            event.accept(Registry.SPITTER_EGG.get());
+            event.accept(Registry.BULWARK_EGG.get());
             event.accept(Registry.BROODHEART_EGG.get());
         } else if (event.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) {
             event.accept(Registry.HIVE_FLESH_ITEM.get());
