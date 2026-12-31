@@ -5,6 +5,9 @@ import com.mojang.math.Axis;
 import com.theswarm.InvasionData;
 import com.theswarm.PhasePayload;
 import com.theswarm.TheSwarm;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -25,9 +28,17 @@ import net.neoforged.neoforge.client.event.ViewportEvent;
 public final class SkyEffects {
     private SkyEffects() {}
 
-    private static SwarmModel<Entity> ship;
-    // compass angle, elevation (degrees), size
-    private static final float[][] FLEET = {{20, 48, 1.0F}, {150, 32, 0.6F}, {265, 62, 0.75F}};
+    private static final Map<String, SwarmModel<Entity>> SHIPS = new HashMap<>();
+
+    private record Ship(String model, float angle, float elevation, float size, float drift) {}
+
+    private static final List<Ship> FLEET = List.of(
+            new Ship("hive_ship", 20, 48, 1.0F, 0.010F),
+            new Ship("maw_ship", 95, 58, 0.9F, 0.006F),
+            new Ship("spine_ship", 150, 30, 0.7F, 0.016F),
+            new Ship("brood_ship", 215, 44, 0.8F, 0.008F),
+            new Ship("hive_ship", 265, 66, 0.55F, 0.012F),
+            new Ship("spine_ship", 320, 38, 0.45F, 0.018F));
 
     private static boolean active(Level level) {
         int phase = PhasePayload.clientPhase;
@@ -38,7 +49,7 @@ public final class SkyEffects {
     @SubscribeEvent
     public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
         PhasePayload.clientPhase = InvasionData.CALM;
-        ship = null;
+        SHIPS.clear();
     }
 
     @SubscribeEvent
@@ -54,35 +65,33 @@ public final class SkyEffects {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
         Minecraft mc = Minecraft.getInstance();
         if (!active(mc.level) || PhasePayload.clientPhase != InvasionData.INVASION) return;
-        if (ship == null) ship = new SwarmModel<>(mc.getEntityModels().bakeLayer(SwarmRenderers.layer("hive_ship")));
-
         float time = (mc.level.getGameTime() % 72000) + event.getPartialTick().getGameTimeDeltaPartialTick(false);
         // keep the ships inside the view distance and scale them to match
         float distance = Math.min(140, mc.options.getEffectiveRenderDistance() * 16 * 0.7F);
         PoseStack pose = event.getPoseStack();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        RenderType body = RenderType.entityCutoutNoCull(SwarmRenderers.texture("hive_ship"));
-        RenderType glow = RenderType.eyes(SwarmRenderers.texture("hive_ship_glow"));
-        ship.root().getAllParts().forEach(p -> p.resetPose());
-        for (int i = 0; i < 6; i++) {
-            ship.root().getChild("tent" + i).xRot += Mth.sin(time * 0.03F + i) * 0.15F;
-        }
+        for (Ship entry : FLEET) {
+            SwarmModel<Entity> ship = SHIPS.computeIfAbsent(entry.model(),
+                    n -> new SwarmModel<>(mc.getEntityModels().bakeLayer(SwarmRenderers.layer(n))));
+            // still entity, only the idle tentacle motion applies
+            ship.setupAnim(null, 0, 0, time * 0.7F + entry.angle(), 0, 0);
+            RenderType body = RenderType.entitySolid(SwarmRenderers.texture(entry.model()));
+            RenderType glow = RenderType.eyes(SwarmRenderers.texture(entry.model() + "_glow"));
 
-        for (float[] s : FLEET) {
-            float angle = (s[0] + time * 0.01F) * Mth.DEG_TO_RAD;
-            float elevation = s[1] * Mth.DEG_TO_RAD;
-            float scale = distance / 140.0F * s[2] * 8.0F;
+            float angle = (entry.angle() + time * entry.drift()) * Mth.DEG_TO_RAD;
+            float elevation = entry.elevation() * Mth.DEG_TO_RAD;
+            float scale = distance / 140.0F * entry.size() * 7.0F;
             pose.pushPose();
             pose.translate(Mth.cos(angle) * Mth.cos(elevation) * distance, Mth.sin(elevation) * distance,
                     Mth.sin(angle) * Mth.cos(elevation) * distance);
             pose.mulPose(Axis.YP.rotation(-angle));
-            pose.mulPose(Axis.ZP.rotationDegrees(Mth.sin(time * 0.01F + s[0]) * 4));
+            pose.mulPose(Axis.ZP.rotationDegrees(Mth.sin(time * 0.01F + entry.angle()) * 4));
             pose.scale(-scale, -scale, scale);
             ship.renderToBuffer(pose, buffers.getBuffer(body), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
             ship.renderToBuffer(pose, buffers.getBuffer(glow), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
             pose.popPose();
+            buffers.endBatch(body);
+            buffers.endBatch(glow);
         }
-        buffers.endBatch(body);
-        buffers.endBatch(glow);
     }
 }

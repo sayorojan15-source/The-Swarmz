@@ -37,6 +37,14 @@ public class SwarmModel<T extends Entity> extends HierarchicalModel<T> {
         list.add(new Animated(part, phase, side));
     }
 
+    private void flap(float age, String name, float side) {
+        ModelPart wing = child(root, "wing_" + name);
+        if (wing == null) return;
+        wing.zRot += Mth.sin(age * 0.9F) * 0.55F * side;
+        ModelPart tip = child(wing, "wingtip_" + name);
+        if (tip != null) tip.zRot += Mth.sin(age * 0.9F - 0.9F) * 0.45F * side;
+    }
+
     private static ModelPart child(ModelPart parent, String name) {
         try {
             return parent.getChild(name);
@@ -90,5 +98,7 @@ public class SwarmModel<T extends Entity> extends HierarchicalModel<T> {
             ModelPart tent = child(root, "tent" + i);
             if (tent != null) tent.xRot += Mth.sin(age * 0.04F + i) * 0.15F;
         }
+        flap(age, "left", 1);
+        flap(age, "right", -1);
     }
 }

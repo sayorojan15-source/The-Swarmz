@@ -4,6 +4,7 @@ import com.theswarm.entity.AcidGlob;
 import com.theswarm.entity.Broodheart;
 import com.theswarm.entity.Bulwark;
 import com.theswarm.entity.DropPod;
+import com.theswarm.entity.Gloomwing;
 import com.theswarm.entity.Reaver;
 import com.theswarm.entity.Skitterling;
 import com.theswarm.entity.Spitter;
@@ -48,6 +49,11 @@ public final class Registry {
             () -> EntityType.Builder.of(Bulwark::new, MobCategory.MONSTER).sized(1.9F, 2.4F).clientTrackingRange(10).build("bulwark"));
     public static final DeferredHolder<EntityType<?>, EntityType<AcidGlob>> ACID_GLOB = ENTITIES.register("acid_glob",
             () -> EntityType.Builder.<AcidGlob>of(AcidGlob::new, MobCategory.MISC).sized(0.3F, 0.3F).clientTrackingRange(6).updateInterval(2).build("acid_glob"));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<Gloomwing>> GLOOMWING = ENTITIES.register("gloomwing",
+            () -> EntityType.Builder.of(Gloomwing::new, MobCategory.MONSTER).sized(1.0F, 0.8F).clientTrackingRange(8).build("gloomwing"));
+    public static final DeferredItem<DeferredSpawnEggItem> GLOOMWING_EGG = ITEMS.register("gloomwing_spawn_egg",
+            () -> new DeferredSpawnEggItem(GLOOMWING, 0x5A2430, 0x8E6064, new Item.Properties()));
 
     public static final DeferredItem<DeferredSpawnEggItem> SPITTER_EGG = ITEMS.register("spitter_spawn_egg",
             () -> new DeferredSpawnEggItem(SPITTER, 0x8E6064, 0xAAFF3C, new Item.Properties()));

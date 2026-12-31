@@ -81,6 +81,8 @@ public class Broodheart extends Monster {
             Registry.BULWARK.get().spawn(level, blockPosition().offset(3, 1, 0), MobSpawnType.MOB_SUMMONED);
         } else if (age > 6000 && random.nextInt(4) == 0) {
             Registry.REAVER.get().spawn(level, blockPosition().above(), MobSpawnType.MOB_SUMMONED);
+        } else if (age > 2400 && random.nextInt(4) == 0) {
+            Registry.GLOOMWING.get().spawn(level, blockPosition().above(2), MobSpawnType.MOB_SUMMONED);
         } else if (age > 3600 && random.nextInt(3) == 0) {
             Registry.SPITTER.get().spawn(level, blockPosition().above(), MobSpawnType.MOB_SUMMONED);
         } else {

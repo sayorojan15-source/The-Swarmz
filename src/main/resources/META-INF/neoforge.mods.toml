@@ -4,8 +4,8 @@ license="All Rights Reserved"
 
 [[mods]]
 modId="theswarm"
-version="0.2.0"
-displayName="The Swarm"
+version="0.3.0"
+displayName="The Great Devourer"
 description="Hive ships arrive, bio pods fall, and the infestation spreads."
 
 [[dependencies.theswarm]]

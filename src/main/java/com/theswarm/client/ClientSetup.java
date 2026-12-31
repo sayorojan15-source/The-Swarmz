@@ -20,6 +20,10 @@ public final class ClientSetup {
         event.registerLayerDefinition(SwarmRenderers.layer("bulwark"), Geometry::bulwark);
         event.registerLayerDefinition(SwarmRenderers.layer("broodheart"), Geometry::broodheart);
         event.registerLayerDefinition(SwarmRenderers.layer("drop_pod"), Geometry::drop_pod);
+        event.registerLayerDefinition(SwarmRenderers.layer("maw_ship"), Geometry::maw_ship);
+        event.registerLayerDefinition(SwarmRenderers.layer("spine_ship"), Geometry::spine_ship);
+        event.registerLayerDefinition(SwarmRenderers.layer("brood_ship"), Geometry::brood_ship);
+        event.registerLayerDefinition(SwarmRenderers.layer("gloomwing"), Geometry::gloomwing);
         event.registerLayerDefinition(SwarmRenderers.layer("hive_ship"), Geometry::hive_ship);
     }
 
@@ -32,5 +36,6 @@ public final class ClientSetup {
         event.registerEntityRenderer(Registry.SPITTER.get(), c -> new SwarmRenderers.Creature<>(c, "spitter", 0.7F));
         event.registerEntityRenderer(Registry.BULWARK.get(), c -> new SwarmRenderers.Creature<>(c, "bulwark", 1.4F));
         event.registerEntityRenderer(Registry.ACID_GLOB.get(), ThrownItemRenderer::new);
+        event.registerEntityRenderer(Registry.GLOOMWING.get(), c -> new SwarmRenderers.Creature<>(c, "gloomwing", 0.5F));
     }
 }
