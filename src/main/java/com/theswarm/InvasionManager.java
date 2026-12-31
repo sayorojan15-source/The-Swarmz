@@ -1,0 +1,142 @@
+package com.theswarm;
+
+import com.theswarm.entity.DropPod;
+import java.util.List;
+import net.minecraft.ChatFormatting;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.RandomSource;
+import net.minecraft.world.Difficulty;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.tick.LevelTickEvent;
+import net.neoforged.neoforge.network.PacketDistributor;
+
+public final class InvasionManager {
+    private InvasionManager() {}
+
+    private static final int OMEN_TICKS = 1200;
+
+    public static void onLevelTick(LevelTickEvent.Post event) {
+        if (!(event.getLevel() instanceof ServerLevel level) || level.dimension() != Level.OVERWORLD) return;
+        if (level.getGameTime() % 20 != 0 || level.getDifficulty() == Difficulty.PEACEFUL || level.players().isEmpty()) return;
+        InvasionData data = InvasionData.get(level);
+        long now = level.getGameTime();
+        switch (data.phase) {
+            case InvasionData.CALM -> {
+                if (data.nextTime < 0) {
+                    int min = SwarmConfig.FIRST_DAY_MIN.get();
+                    int max = Math.max(min, SwarmConfig.FIRST_DAY_MAX.get());
+                    data.nextTime = min * 24000L + (long) (level.random.nextDouble() * ((max - min) * 24000L + 1));
+                    data.setDirty();
+                } else if (now >= data.nextTime) {
+                    startOmen(level, data);
+                }
+            }
+            case InvasionData.OMEN -> {
+                if (now >= data.nextTime) {
+                    data.podsLaunched = 0;
+                    data.nextTime = now;
+                    setPhase(level, data, InvasionData.INVASION);
+                    announce(level, "The hive fleet is overhead. Pods incoming!", SoundEvents.ENDER_DRAGON_GROWL);
+                } else if (now % 100 == 0) {
+                    sound(level, SoundEvents.WARDEN_HEARTBEAT, 2.0F, 0.6F);
+                }
+            }
+            case InvasionData.INVASION -> tickInvasion(level, data, now);
+            case InvasionData.REPRIEVE -> {
+                if (now >= data.nextTime) startOmen(level, data);
+            }
+        }
+    }
+
+    public static int podsThisWave(InvasionData data) {
+        return SwarmConfig.FIRST_WAVE_PODS.get() + data.wave * 3;
+    }
+
+    private static void tickInvasion(ServerLevel level, InvasionData data, long now) {
+        if (data.podsLaunched < podsThisWave(data)) {
+            if (now >= data.nextTime && launchPod(level, data)) {
+                data.nextTime = now + SwarmConfig.POD_INTERVAL.get();
+                data.setDirty();
+            }
+        } else if (data.pods.isEmpty() && data.hearts.isEmpty()) {
+            data.wave++;
+            data.nextTime = now + SwarmConfig.REPRIEVE_DAYS.get() * 24000L;
+            setPhase(level, data, InvasionData.REPRIEVE);
+            announce(level, "Every Broodheart is dead. The fleet withdraws... for now.", SoundEvents.UI_TOAST_CHALLENGE_COMPLETE);
+        }
+    }
+
+    private static boolean launchPod(ServerLevel level, InvasionData data) {
+        List<ServerPlayer> players = level.players().stream().filter(p -> !p.isSpectator()).toList();
+        if (players.isEmpty()) return false;
+        RandomSource random = level.random;
+        ServerPlayer player = players.get(random.nextInt(players.size()));
+        for (int attempt = 0; attempt < 8; attempt++) {
+            double angle = random.nextDouble() * Math.PI * 2;
+            double dist = 32 + random.nextDouble() * 40;
+            BlockPos pos = BlockPos.containing(player.getX() + Math.cos(angle) * dist, 0, player.getZ() + Math.sin(angle) * dist);
+            if (!level.isPositionEntityTicking(pos)) continue;
+            int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos.getX(), pos.getZ());
+            DropPod pod = Registry.DROP_POD.get().create(level);
+            if (pod == null) return false;
+            pod.moveTo(pos.getX() + 0.5, ground + 90, pos.getZ() + 0.5, random.nextFloat() * 360, 0);
+            // every third pod, starting with the first, carries a nest
+            pod.setCarriesHeart(data.podsLaunched % 3 == 0);
+            if (!level.addFreshEntity(pod)) return false;
+            data.pods.add(pod.getUUID());
+            data.podsLaunched++;
+            data.setDirty();
+            return true;
+        }
+        return false;
+    }
+
+    public static void startOmen(ServerLevel level, InvasionData data) {
+        data.nextTime = level.getGameTime() + OMEN_TICKS;
+        setPhase(level, data, InvasionData.OMEN);
+        announce(level, "Something enormous is moving beyond the sky...", SoundEvents.ELDER_GUARDIAN_CURSE);
+    }
+
+    public static void setPhase(ServerLevel level, InvasionData data, int phase) {
+        data.phase = phase;
+        data.setDirty();
+        sync(level.getServer().overworld());
+    }
+
+    private static void sync(ServerLevel overworld) {
+        PacketDistributor.sendToPlayersInDimension(overworld, new PhasePayload(InvasionData.get(overworld).phase));
+    }
+
+    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) send(player);
+    }
+
+    public static void onDimensionChange(PlayerEvent.PlayerChangedDimensionEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) send(player);
+    }
+
+    private static void send(ServerPlayer player) {
+        PacketDistributor.sendToPlayer(player, new PhasePayload(InvasionData.get(player.serverLevel()).phase));
+    }
+
+    private static void announce(ServerLevel level, String text, SoundEvent sound) {
+        for (ServerPlayer player : level.players()) {
+            player.sendSystemMessage(Component.literal(text).withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD));
+        }
+        sound(level, sound, 1.0F, 0.6F);
+    }
+
+    private static void sound(ServerLevel level, SoundEvent sound, float volume, float pitch) {
+        for (ServerPlayer player : level.players()) {
+            player.playNotifySound(sound, SoundSource.HOSTILE, volume, pitch);
+        }
+    }
+}

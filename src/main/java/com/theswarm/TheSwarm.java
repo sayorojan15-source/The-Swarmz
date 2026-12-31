@@ -1,0 +1,55 @@
+package com.theswarm;
+
+import com.theswarm.entity.Broodheart;
+import com.theswarm.entity.DropPod;
+import com.theswarm.entity.Reaver;
+import com.theswarm.entity.Skitterling;
+import net.minecraft.world.item.CreativeModeTabs;
+import net.neoforged.bus.api.IEventBus;
+import net.neoforged.fml.ModContainer;
+import net.neoforged.fml.common.Mod;
+import net.neoforged.fml.config.ModConfig;
+import net.neoforged.neoforge.common.NeoForge;
+import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
+import net.neoforged.neoforge.event.entity.EntityAttributeCreationEvent;
+import net.neoforged.neoforge.network.event.RegisterPayloadHandlersEvent;
+
+@Mod(TheSwarm.ID)
+public class TheSwarm {
+    public static final String ID = "theswarm";
+
+    public TheSwarm(IEventBus bus, ModContainer container) {
+        Registry.BLOCKS.register(bus);
+        Registry.ITEMS.register(bus);
+        Registry.ENTITIES.register(bus);
+        bus.addListener(this::attributes);
+        bus.addListener(this::creativeTab);
+        bus.addListener(this::payloads);
+        container.registerConfig(ModConfig.Type.COMMON, SwarmConfig.SPEC);
+        NeoForge.EVENT_BUS.addListener(InvasionManager::onLevelTick);
+        NeoForge.EVENT_BUS.addListener(InvasionManager::onLogin);
+        NeoForge.EVENT_BUS.addListener(InvasionManager::onDimensionChange);
+        NeoForge.EVENT_BUS.addListener(SwarmCommands::register);
+    }
+
+    private void attributes(EntityAttributeCreationEvent event) {
+        event.put(Registry.SKITTERLING.get(), Skitterling.attributes().build());
+        event.put(Registry.REAVER.get(), Reaver.attributes().build());
+        event.put(Registry.BROODHEART.get(), Broodheart.attributes().build());
+    }
+
+    private void creativeTab(BuildCreativeModeTabContentsEvent event) {
+        if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
+            event.accept(Registry.SKITTERLING_EGG.get());
+            event.accept(Registry.REAVER_EGG.get());
+            event.accept(Registry.BROODHEART_EGG.get());
+        } else if (event.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) {
+            event.accept(Registry.HIVE_FLESH_ITEM.get());
+        }
+    }
+
+    private void payloads(RegisterPayloadHandlersEvent event) {
+        event.registrar("1").playToClient(PhasePayload.TYPE, PhasePayload.CODEC,
+                (payload, context) -> PhasePayload.clientPhase = payload.phase());
+    }
+}

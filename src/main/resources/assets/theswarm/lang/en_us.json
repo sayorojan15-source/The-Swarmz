@@ -1,0 +1,10 @@
+{
+  "block.theswarm.hive_flesh": "Hive Flesh",
+  "entity.theswarm.skitterling": "Skitterling",
+  "entity.theswarm.reaver": "Reaver",
+  "entity.theswarm.broodheart": "Broodheart",
+  "entity.theswarm.drop_pod": "Bio Pod",
+  "item.theswarm.skitterling_spawn_egg": "Skitterling Spawn Egg",
+  "item.theswarm.reaver_spawn_egg": "Reaver Spawn Egg",
+  "item.theswarm.broodheart_spawn_egg": "Broodheart Spawn Egg"
+}

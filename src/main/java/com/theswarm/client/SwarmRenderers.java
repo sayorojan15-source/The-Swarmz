@@ -1,0 +1,85 @@
+package com.theswarm.client;
+
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.math.Axis;
+import com.theswarm.TheSwarm;
+import com.theswarm.entity.DropPod;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.MobRenderer;
+import net.minecraft.client.renderer.entity.RenderLayerParent;
+import net.minecraft.client.renderer.entity.layers.EyesLayer;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.client.model.geom.ModelLayerLocation;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.entity.Mob;
+
+public final class SwarmRenderers {
+    private SwarmRenderers() {}
+
+    public static ResourceLocation texture(String name) {
+        return ResourceLocation.fromNamespaceAndPath(TheSwarm.ID, "textures/entity/" + name + ".png");
+    }
+
+    public static ModelLayerLocation layer(String name) {
+        return new ModelLayerLocation(ResourceLocation.fromNamespaceAndPath(TheSwarm.ID, name), "main");
+    }
+
+    public static class Creature<T extends Mob> extends MobRenderer<T, SwarmModel<T>> {
+        private final ResourceLocation texture;
+
+        public Creature(EntityRendererProvider.Context context, String name, float shadow) {
+            super(context, new SwarmModel<>(context.bakeLayer(layer(name))), shadow);
+            this.texture = texture(name);
+            addLayer(new Glow<>(this, texture(name + "_glow")));
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(T entity) {
+            return texture;
+        }
+    }
+
+    private static class Glow<T extends Mob> extends EyesLayer<T, SwarmModel<T>> {
+        private final RenderType type;
+
+        Glow(RenderLayerParent<T, SwarmModel<T>> parent, ResourceLocation texture) {
+            super(parent);
+            this.type = RenderType.eyes(texture);
+        }
+
+        @Override
+        public RenderType renderType() {
+            return type;
+        }
+    }
+
+    public static class Pod extends EntityRenderer<DropPod> {
+        private final SwarmModel<DropPod> model;
+
+        public Pod(EntityRendererProvider.Context context) {
+            super(context);
+            this.model = new SwarmModel<>(context.bakeLayer(layer("drop_pod")));
+        }
+
+        @Override
+        public void render(DropPod pod, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+            pose.pushPose();
+            pose.translate(0, 1.5, 0);
+            pose.mulPose(Axis.YP.rotationDegrees((pod.tickCount + partial) * 9));
+            pose.scale(-1.3F, -1.3F, 1.3F);
+            pose.translate(0, -0.75, 0);
+            model.renderToBuffer(pose, buffers.getBuffer(model.renderType(texture("drop_pod"))), light, OverlayTexture.NO_OVERLAY);
+            model.renderToBuffer(pose, buffers.getBuffer(RenderType.eyes(texture("drop_pod_glow"))), light, OverlayTexture.NO_OVERLAY);
+            pose.popPose();
+            super.render(pod, yaw, partial, pose, buffers, light);
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(DropPod pod) {
+            return texture("drop_pod");
+        }
+    }
+}
