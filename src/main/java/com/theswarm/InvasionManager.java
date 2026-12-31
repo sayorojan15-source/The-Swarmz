@@ -1,6 +1,7 @@
 package com.theswarm;
 
 import com.theswarm.entity.DropPod;
+import com.theswarm.entity.Mawlock;
 import com.theswarm.entity.Sunderwyrm;
 import java.util.List;
 import net.minecraft.ChatFormatting;
@@ -111,6 +112,8 @@ public final class InvasionManager {
             data.podsLaunched++;
             // from the fourth wave, a Sunderwyrm also tunnels in with the last pod
             if (data.wave >= 3 && data.podsLaunched == podsThisWave(data)) summonWyrm(level, pos.getX() + 8, pos.getZ() + 8);
+            // and from the fifth wave, Mawlock walks in from behind it
+            if (data.wave >= 4 && data.podsLaunched == podsThisWave(data)) summonMawlock(level, pos.getX() - 12, pos.getZ() - 12);
             data.setDirty();
             return true;
         }
@@ -125,6 +128,16 @@ public final class InvasionManager {
         wyrm.arrive();
         if (!level.addFreshEntity(wyrm)) return false;
         announce(level, "The ground is moving... a SUNDERWYRM is tunneling in!", SoundEvents.ENDER_DRAGON_GROWL);
+        return true;
+    }
+
+    public static boolean summonMawlock(ServerLevel level, int x, int z) {
+        if (!level.isPositionEntityTicking(new BlockPos(x, 0, z))) return false;
+        Mawlock titan = Registry.MAWLOCK.get().create(level);
+        if (titan == null) return false;
+        titan.moveTo(x + 0.5, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z + 0.5, 0, 0);
+        if (!level.addFreshEntity(titan)) return false;
+        announce(level, "The earth shakes. MAWLOCK has arrived.", SoundEvents.ENDER_DRAGON_GROWL);
         return true;
     }
 

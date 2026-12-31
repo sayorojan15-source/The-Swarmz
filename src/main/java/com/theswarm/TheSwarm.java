@@ -4,6 +4,7 @@ import com.theswarm.entity.Broodheart;
 import com.theswarm.entity.Bulwark;
 import com.theswarm.entity.Colossus;
 import com.theswarm.entity.Gloomwing;
+import com.theswarm.entity.Mawlock;
 import com.theswarm.entity.Reaver;
 import com.theswarm.entity.Skitterling;
 import com.theswarm.entity.Spitter;
@@ -44,6 +45,7 @@ public class TheSwarm {
         event.put(Registry.BULWARK.get(), Bulwark.attributes().build());
         event.put(Registry.GLOOMWING.get(), Gloomwing.attributes().build());
         event.put(Registry.COLOSSUS.get(), Colossus.attributes().build());
+        event.put(Registry.MAWLOCK.get(), Mawlock.attributes().build());
         event.put(Registry.SUNDERWYRM.get(), Sunderwyrm.attributes().build());
     }
 
@@ -55,6 +57,7 @@ public class TheSwarm {
             event.accept(Registry.BULWARK_EGG.get());
             event.accept(Registry.GLOOMWING_EGG.get());
             event.accept(Registry.COLOSSUS_EGG.get());
+            event.accept(Registry.MAWLOCK_EGG.get());
             event.accept(Registry.SUNDERWYRM_EGG.get());
             event.accept(Registry.BROODHEART_EGG.get());
         } else if (event.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) {

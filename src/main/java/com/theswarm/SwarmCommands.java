@@ -49,6 +49,10 @@ public final class SwarmCommands {
                     if (!InvasionManager.summonWyrm(c.getSource().getLevel(), (int) Math.floor(at.x) + 20, (int) Math.floor(at.z))) return 0;
                     return 1;
                 }))
+                .then(Commands.literal("mawlock").executes(c -> {
+                    Vec3 at = c.getSource().getPosition();
+                    return InvasionManager.summonMawlock(c.getSource().getLevel(), (int) Math.floor(at.x) + 24, (int) Math.floor(at.z)) ? 1 : 0;
+                }))
                 .then(Commands.literal("wave").then(Commands.argument("number", IntegerArgumentType.integer(1, 20)).executes(c -> {
                     ServerLevel level = c.getSource().getServer().overworld();
                     InvasionData data = InvasionData.get(level);

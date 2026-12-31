@@ -6,6 +6,7 @@ import com.theswarm.entity.Bulwark;
 import com.theswarm.entity.Colossus;
 import com.theswarm.entity.DropPod;
 import com.theswarm.entity.Gloomwing;
+import com.theswarm.entity.Mawlock;
 import com.theswarm.entity.Reaver;
 import com.theswarm.entity.Skitterling;
 import com.theswarm.entity.Spitter;
@@ -66,6 +67,11 @@ public final class Registry {
             () -> EntityType.Builder.of(Sunderwyrm::new, MobCategory.MONSTER).sized(3.0F, 6.0F).clientTrackingRange(12).build("sunderwyrm"));
     public static final DeferredItem<DeferredSpawnEggItem> SUNDERWYRM_EGG = ITEMS.register("sunderwyrm_spawn_egg",
             () -> new DeferredSpawnEggItem(SUNDERWYRM, 0x2A0E16, 0x8E6064, new Item.Properties()));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<Mawlock>> MAWLOCK = ENTITIES.register("mawlock",
+            () -> EntityType.Builder.of(Mawlock::new, MobCategory.MONSTER).sized(5.0F, 5.5F).clientTrackingRange(12).build("mawlock"));
+    public static final DeferredItem<DeferredSpawnEggItem> MAWLOCK_EGG = ITEMS.register("mawlock_spawn_egg",
+            () -> new DeferredSpawnEggItem(MAWLOCK, 0x3C3C42, 0x641C20, new Item.Properties()));
 
     public static final DeferredItem<DeferredSpawnEggItem> SPITTER_EGG = ITEMS.register("spitter_spawn_egg",
             () -> new DeferredSpawnEggItem(SPITTER, 0x8E6064, 0xAAFF3C, new Item.Properties()));

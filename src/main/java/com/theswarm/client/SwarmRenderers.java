@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.theswarm.TheSwarm;
 import com.theswarm.entity.DropPod;
+import com.theswarm.entity.Mawlock;
 import com.theswarm.entity.Sunderwyrm;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -54,6 +55,36 @@ public final class SwarmRenderers {
         @Override
         public RenderType renderType() {
             return type;
+        }
+    }
+
+    public static class Titan extends MobRenderer<Mawlock, MawlockModel> {
+        private static final float SIZE = 1.3F;
+
+        public Titan(EntityRendererProvider.Context context) {
+            super(context, new MawlockModel(context.bakeLayer(layer("mawlock"))), 3.2F);
+            addLayer(new EyesLayer<Mawlock, MawlockModel>(this) {
+                @Override
+                public RenderType renderType() {
+                    return RenderType.eyes(texture("mawlock_glow"));
+                }
+            });
+        }
+
+        @Override
+        protected void scale(Mawlock mob, PoseStack pose, float partial) {
+            pose.scale(SIZE, SIZE, SIZE);
+        }
+
+        /** No sideways flip on death: the model has its own collapse. */
+        @Override
+        protected float getFlipDegrees(Mawlock mob) {
+            return 0;
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(Mawlock mob) {
+            return texture("mawlock");
         }
     }
 
