@@ -3,10 +3,12 @@ package com.theswarm.entity;
 import com.theswarm.Infection;
 import com.theswarm.InvasionData;
 import com.theswarm.Registry;
+import com.theswarm.SwarmConfig;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.level.entity.EntityTypeTest;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
@@ -74,8 +76,12 @@ public class Broodheart extends Monster {
         return level.getEntitiesOfClass(SwarmMob.class, getBoundingBox().inflate(40)).size() < MAX_BROOD;
     }
 
+    private static boolean underCap(ServerLevel level) {
+        return level.getEntities(EntityTypeTest.forClass(SwarmMob.class), Entity::isAlive).size() < SwarmConfig.MAX_CREATURES.get();
+    }
+
     private void hatch(ServerLevel level) {
-        if (!roomForMore(level)) return;
+        if (!roomForMore(level) || !underCap(level)) return;
         // the nest matures: Spitters after 3 minutes, Reavers after 5, one Bulwark after 10
         if (age > 12000 && level.getEntitiesOfClass(Bulwark.class, getBoundingBox().inflate(40)).isEmpty()) {
             Registry.BULWARK.get().spawn(level, blockPosition().offset(3, 1, 0), MobSpawnType.MOB_SUMMONED);

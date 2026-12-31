@@ -1,7 +1,13 @@
 package com.theswarm.client;
 
 import com.theswarm.entity.Bulwark;
+import com.theswarm.entity.Skitterling;
+import com.theswarm.entity.Spitter;
 import com.theswarm.entity.SwarmMob;
+import java.util.HashMap;
+import java.util.IdentityHashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.NoSuchElementException;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -14,8 +20,13 @@ public class SwarmModel<T extends Entity> extends HierarchicalModel<T> {
     private static final String[] SIDES = {"left", "right"};
     private final ModelPart root;
 
+    private final List<ModelPart> allParts;
+    // lookups are remembered so a missing part is only searched for once
+    private final Map<ModelPart, Map<String, ModelPart>> children = new IdentityHashMap<>();
+
     public SwarmModel(ModelPart root) {
         this.root = root;
+        this.allParts = root.getAllParts().toList();
     }
 
     @Override
@@ -26,19 +37,32 @@ public class SwarmModel<T extends Entity> extends HierarchicalModel<T> {
     /** Looks up a part by a path such as "body/head"; null if this creature has no such part. */
     private ModelPart find(String path) {
         ModelPart part = root;
-        for (String name : path.split("/")) {
-            try {
-                part = part.getChild(name);
-            } catch (NoSuchElementException e) {
-                return null;
-            }
+        int start = 0;
+        while (part != null) {
+            int slash = path.indexOf('/', start);
+            if (slash < 0) return child(part, path.substring(start));
+            part = child(part, path.substring(start, slash));
+            start = slash + 1;
         }
-        return part;
+        return null;
+    }
+
+    private ModelPart child(ModelPart parent, String name) {
+        Map<String, ModelPart> known = children.computeIfAbsent(parent, p -> new HashMap<>());
+        if (known.containsKey(name)) return known.get(name);
+        ModelPart found = null;
+        try {
+            found = parent.getChild(name);
+        } catch (NoSuchElementException e) {
+            // this creature simply has no such part
+        }
+        known.put(name, found);
+        return found;
     }
 
     @Override
     public void setupAnim(T entity, float swing, float amount, float age, float headYaw, float headPitch) {
-        root.getAllParts().forEach(ModelPart::resetPose);
+        for (ModelPart part : allParts) part.resetPose();
         float attack = entity instanceof SwarmMob mob ? mob.attackProgress(age - mob.tickCount) : 0;
         float flinch = entity instanceof LivingEntity living && living.hurtTime > 0
                 ? Mth.sin(living.hurtTime / 10.0F * Mth.PI) : 0;
@@ -55,9 +79,8 @@ public class SwarmModel<T extends Entity> extends HierarchicalModel<T> {
         }
 
         float pace = swing * (heavy ? 0.45F : 0.9F);
-        ModelPart head = find("head");
-        if (head == null) head = find("body/head");
-        boolean insect = find("head") != null;
+        ModelPart head = find("body/head");
+        boolean insect = entity instanceof Skitterling || entity instanceof Spitter;
 
         legs(pace, amount, insect, heavy, airborne);
         body(pace, amount, age, strike, heavy);
@@ -69,7 +92,7 @@ public class SwarmModel<T extends Entity> extends HierarchicalModel<T> {
             // idle twitching, lunge with the strike, jerk back when hurt
             head.zRot += Mth.sin(age * 0.07F) * Mth.sin(age * 0.023F) * 0.12F;
             head.xRot += strike * 0.35F - flinch * 0.5F;
-            head.z -= Math.max(0, strike) * 2.5F;
+            head.z -= Math.max(0, strike) * 1.2F;
             float gape = Math.max(0, Mth.sin(age * 0.11F)) * 0.08F + (attack > 0 ? Mth.sin(attack * Mth.PI) * 0.7F : 0);
             ModelPart jaw = child(head, "jaw");
             if (jaw != null) jaw.xRot += gape;
@@ -80,17 +103,19 @@ public class SwarmModel<T extends Entity> extends HierarchicalModel<T> {
         }
 
         tail(age, swing, amount, strike);
+        if (entity instanceof Spitter && attack > 0) {
+            // the acid sacs squeeze as it fires, and the neck recoils
+            ModelPart sacs = find("body/tail");
+            float squeeze = Mth.sin(attack * Mth.PI);
+            if (sacs != null) {
+                sacs.xScale *= 1 + squeeze * 0.25F;
+                sacs.yScale *= 1 + squeeze * 0.25F;
+            }
+            if (head != null) head.xRot -= squeeze * 0.5F;
+        }
         wings(age, amount, strike);
         nest(age, flinch);
         podAndShip(age);
-    }
-
-    private static ModelPart child(ModelPart parent, String name) {
-        try {
-            return parent.getChild(name);
-        } catch (NoSuchElementException e) {
-            return null;
-        }
     }
 
     private void legs(float pace, float amount, boolean insect, boolean heavy, boolean airborne) {
@@ -111,7 +136,6 @@ public class SwarmModel<T extends Entity> extends HierarchicalModel<T> {
                     if (airborne) leg.zRot += 0.3F * side;
                 } else {
                     leg.xRot += stride * (heavy ? 0.45F : 0.8F);
-                    leg.y -= lift * (heavy ? 2.5F : 0);
                     if (shin != null) shin.xRot += lift * (heavy ? 0.35F : 0.7F);
                     ModelPart foot = shin == null ? null : child(shin, "foot_" + SIDES[i]);
                     if (foot != null) foot.xRot -= lift * 0.6F - stride * 0.2F;
@@ -130,35 +154,40 @@ public class SwarmModel<T extends Entity> extends HierarchicalModel<T> {
         float breathe = Mth.sin(age * 0.09F);
         body.xScale = 1 + breathe * 0.025F;
         body.yScale = 1 + breathe * 0.025F;
-        body.y += Math.abs(Mth.sin(pace)) * amount * (heavy ? 1.6F : 0.7F);
+        body.y += Math.abs(Mth.sin(pace)) * amount * (heavy ? 0.8F : 0.5F);
         body.zRot += Mth.cos(pace) * amount * (heavy ? 0.09F : 0.04F);
         body.xRot += strike * (heavy ? 0.25F : 0.15F);
     }
 
     private void arms(float pace, float amount, float age, float strike, boolean heavy) {
         for (int i = 0; i < 2; i++) {
-            ModelPart arm = find("arm_" + SIDES[i]);
-            if (arm == null) arm = find("body/arm_" + SIDES[i]);
+            ModelPart arm = find("body/arm_" + SIDES[i]);
             if (arm == null) continue;
             float side = i == 0 ? 1 : -1;
             float idle = Mth.sin(age * 0.08F + i * 1.7F);
-            arm.xRot += idle * 0.07F + Mth.cos(pace + i * Mth.PI) * amount * 0.35F + strike * (heavy ? 1.1F : 1.5F);
-            arm.zRot -= side * Math.max(0, -strike) * 0.5F;
+            if (heavy) {
+                // knuckle walk: each arm moves opposite the hind leg on its side, then both slam
+                arm.xRot += Mth.cos(pace + (i + 1) % 2 * Mth.PI) * amount * 0.5F + strike * 1.5F + idle * 0.03F;
+            } else {
+                arm.xRot += idle * 0.07F + Mth.cos(pace + i * Mth.PI) * amount * 0.35F + strike * 1.5F;
+            }
+            arm.zRot -= side * Math.max(0, -strike) * 0.35F;
             ModelPart fore = child(arm, "forearm_" + SIDES[i]);
             if (fore == null) fore = child(arm, "fore_" + SIDES[i]);
             ModelPart blade = child(fore != null ? fore : arm, "blade_" + SIDES[i]);
             // blades fold back on the wind-up and whip out on the cut
-            if (fore != null) fore.xRot += idle * 0.05F + strike * 0.6F;
+            if (fore != null) fore.xRot += idle * 0.04F + strike * (heavy ? 0.3F : 0.6F);
             if (blade != null) blade.xRot += strike * 0.8F;
         }
         for (int i = 0; i < 2; i++) {
-            ModelPart claw = find("claw_" + SIDES[i]);
-            if (claw != null) claw.xRot += Mth.sin(age * 0.2F + i) * 0.15F + strike * 1.2F;
+            ModelPart claw = find("body/claw_" + SIDES[i]);
+            if (claw != null) claw.xRot += Mth.sin(age * 0.2F + i) * 0.15F + amount * 0.5F + strike * 1.2F;
         }
     }
 
     private void tail(float age, float swing, float amount, float strike) {
         ModelPart part = find("tail");
+        if (part == null) part = find("body/tail");
         if (part == null) return;
         String[] next = {"tail2", "sting"};
         float wag = age * 0.1F + swing * 0.5F;
@@ -173,19 +202,19 @@ public class SwarmModel<T extends Entity> extends HierarchicalModel<T> {
     }
 
     private void wings(float age, float amount, float strike) {
+        float beat = age * 0.7F;
+        ModelPart body = find("body");
         for (int i = 0; i < 2; i++) {
-            ModelPart wing = find("wing_" + SIDES[i]);
+            ModelPart wing = find("body/wing_" + SIDES[i]);
             if (wing == null) continue;
             float side = i == 0 ? 1 : -1;
-            float beat = age * (0.75F + amount * 0.35F);
-            wing.zRot += Mth.sin(beat) * 0.65F * side;
-            wing.yRot += Mth.cos(beat) * 0.15F * side;
+            // the outer wing trails the inner one, which gives a smooth whip
+            wing.zRot += (Mth.sin(beat) * 0.6F + 0.05F) * side;
             ModelPart tip = child(wing, "wingtip_" + SIDES[i]);
-            if (tip != null) tip.zRot += Mth.sin(beat - 1.1F) * 0.6F * side;
-            ModelPart body = find("body");
+            if (tip != null) tip.zRot += Mth.sin(beat - 1.2F) * 0.55F * side;
             if (i == 0 && body != null) {
-                body.y += Mth.cos(beat) * 0.8F;
-                body.xRot += strike * 0.4F + amount * 0.2F;
+                body.y += Mth.cos(beat) * 1.2F;
+                body.xRot += amount * 0.35F + strike * 0.5F;
             }
         }
     }

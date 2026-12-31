@@ -3,16 +3,13 @@ package com.theswarm.entity;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.ai.goal.LookAtPlayerGoal;
 import net.minecraft.world.entity.ai.goal.RandomLookAroundGoal;
 import net.minecraft.world.entity.ai.goal.WaterAvoidingRandomStrollGoal;
-import net.minecraft.world.entity.ai.goal.target.HurtByTargetGoal;
-import net.minecraft.world.entity.ai.goal.target.NearestAttackableTargetGoal;
-import net.minecraft.world.entity.animal.IronGolem;
 import net.minecraft.world.entity.monster.Monster;
-import net.minecraft.world.entity.npc.AbstractVillager;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 
@@ -25,14 +22,12 @@ public abstract class SwarmMob extends Monster {
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(2, new MarchOnPreyGoal(this));
         addAttackGoal();
         addStrollGoal();
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 8.0F));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
-        targetSelector.addGoal(1, new HurtByTargetGoal(this, SwarmMob.class, Broodheart.class).setAlertOthers());
-        targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
-        targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, AbstractVillager.class, true));
-        targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, IronGolem.class, true));
+        targetSelector.addGoal(1, new HuntGoal(this));
     }
 
     public static final int ATTACK_TICKS = 12;
@@ -76,6 +71,13 @@ public abstract class SwarmMob extends Monster {
 
     @Override
     public boolean canAttack(LivingEntity target) {
-        return !(target instanceof SwarmMob) && !(target instanceof Broodheart) && super.canAttack(target);
+        return !(target instanceof SwarmMob) && !(target instanceof Broodheart) && !(target instanceof ArmorStand)
+                && super.canAttack(target);
+    }
+
+    /** Hunters are only removed when they are very far from every player. */
+    @Override
+    public boolean removeWhenFarAway(double distanceSqr) {
+        return distanceSqr > 200 * 200;
     }
 }

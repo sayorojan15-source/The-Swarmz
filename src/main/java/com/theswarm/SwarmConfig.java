@@ -8,6 +8,7 @@ public final class SwarmConfig {
     public static final ModConfigSpec SPEC;
     public static final ModConfigSpec.IntValue FIRST_DAY_MIN, FIRST_DAY_MAX, POD_INTERVAL, FIRST_WAVE_PODS, REPRIEVE_DAYS;
     public static final ModConfigSpec.BooleanValue INFECT_EVERYTHING, BULWARK_BREAKS_BLOCKS;
+    public static final ModConfigSpec.IntValue MAX_CREATURES;
 
     static {
         ModConfigSpec.Builder b = new ModConfigSpec.Builder();
@@ -20,6 +21,8 @@ public final class SwarmConfig {
                 .define("infectEverything", false);
         BULWARK_BREAKS_BLOCKS = b.comment("Bulwarks smash weak blocks in their way (also needs the mobGriefing game rule)")
                 .define("bulwarkBreaksBlocks", true);
+        MAX_CREATURES = b.comment("Nests stop hatching above this many loaded creatures (lower it if you lag)")
+                .defineInRange("maxCreatures", 70, 10, 500);
         SPEC = b.build();
     }
 }

@@ -39,7 +39,7 @@ public class DropPod extends Entity {
         setDeltaMovement(0, Math.max(-1.4, getDeltaMovement().y - 0.05), 0);
         move(MoverType.SELF, getDeltaMovement());
         if (level().isClientSide) {
-            for (int i = 0; i < 4; i++) {
+            for (int i = 0; i < 2; i++) {
                 level().addParticle(ParticleTypes.LARGE_SMOKE, true,
                         getX() + random.nextGaussian() * 0.4, getY() + 2.5 + i * 0.4, getZ() + random.nextGaussian() * 0.4, 0, 0.05, 0);
                 level().addParticle(ParticleTypes.ITEM_SLIME, getX() + random.nextGaussian() * 0.5, getY() + 2, getZ() + random.nextGaussian() * 0.5, 0, 0, 0);

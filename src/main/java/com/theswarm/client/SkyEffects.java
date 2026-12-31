@@ -1,6 +1,7 @@
 package com.theswarm.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
 import com.theswarm.InvasionData;
 import com.theswarm.PhasePayload;
@@ -17,10 +18,12 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.neoforged.api.distmarker.Dist;
+import org.joml.Matrix4f;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
@@ -38,9 +41,11 @@ public final class SkyEffects {
     private record Ship(String model, float angle, float elevation, float size, float drift) {}
 
     private static final List<Ship> FLEET = buildFleet();
+    private static final String[] MODELS = {"hive_ship", "maw_ship", "spine_ship", "brood_ship"};
     /** How far each ship has arrived, 0 to 1. */
     private static final float[] ARRIVAL = new float[InvasionManager.MAX_SHIPS];
     private static float starsVisible = 1;
+    private static int warpCooldown = 0;
 
     private static List<Ship> buildFleet() {
         List<Ship> fleet = new ArrayList<>(List.of(
@@ -70,8 +75,21 @@ public final class SkyEffects {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.isPaused()) return;
         int ships = PhasePayload.clientPhase == InvasionData.INVASION ? PhasePayload.clientShips : 0;
+        if (warpCooldown > 0) warpCooldown--;
         for (int i = 0; i < ARRIVAL.length; i++) {
-            ARRIVAL[i] = Mth.clamp(ARRIVAL[i] + (i < ships ? 0.012F : -0.008F), 0, 1);
+            if (i < ships) {
+                // ships jump in one after another, never all at once
+                if (ARRIVAL[i] == 0) {
+                    if (warpCooldown > 0) continue;
+                    warpCooldown = 9;
+                    if (mc.player != null && mc.level.dimension() == Level.OVERWORLD) {
+                        mc.player.playSound(SoundEvents.END_PORTAL_SPAWN, 0.12F, 1.6F);
+                    }
+                }
+                ARRIVAL[i] = Math.min(1, ARRIVAL[i] + 0.028F);
+            } else {
+                ARRIVAL[i] = Math.max(0, ARRIVAL[i] - 0.035F);
+            }
         }
         float target = mc.level.dimension() == Level.OVERWORLD ? 1 - (float) ships / InvasionManager.MAX_SHIPS : 1;
         starsVisible += Mth.clamp(target - starsVisible, -0.004F, 0.004F);
@@ -88,6 +106,7 @@ public final class SkyEffects {
         PhasePayload.clientPhase = InvasionData.CALM;
         PhasePayload.clientShips = 0;
         Arrays.fill(ARRIVAL, 0);
+        warpCooldown = 0;
         starsVisible = 1;
         SHIPS.clear();
     }
@@ -110,33 +129,88 @@ public final class SkyEffects {
         float distance = Math.min(140, mc.options.getEffectiveRenderDistance() * 16 * 0.7F);
         PoseStack pose = event.getPoseStack();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        for (int i = 0; i < FLEET.size(); i++) {
-            float arrived = ARRIVAL[i];
-            if (arrived <= 0) continue;
-            Ship entry = FLEET.get(i);
-            SwarmModel<Entity> ship = SHIPS.computeIfAbsent(entry.model(),
+        // one pass per model and texture keeps draw calls low however big the fleet is
+        for (String model : MODELS) {
+            SwarmModel<Entity> ship = SHIPS.computeIfAbsent(model,
                     n -> new SwarmModel<>(mc.getEntityModels().bakeLayer(SwarmRenderers.layer(n))));
-            // still entity, only the idle tentacle motion applies
-            ship.setupAnim(null, 0, 0, time * 0.7F + entry.angle(), 0, 0);
-            RenderType body = RenderType.entitySolid(SwarmRenderers.texture(entry.model()));
-            RenderType glow = RenderType.eyes(SwarmRenderers.texture(entry.model() + "_glow"));
-
-            float angle = (entry.angle() + time * entry.drift()) * Mth.DEG_TO_RAD;
-            // arriving ships ease down out of deep space
-            float eased = arrived * arrived * (3 - 2 * arrived);
-            float elevation = Mth.lerp(eased, 85, entry.elevation()) * Mth.DEG_TO_RAD;
-            float scale = distance / 140.0F * entry.size() * 7.0F * eased;
-            pose.pushPose();
-            pose.translate(Mth.cos(angle) * Mth.cos(elevation) * distance, Mth.sin(elevation) * distance,
-                    Mth.sin(angle) * Mth.cos(elevation) * distance);
-            pose.mulPose(Axis.YP.rotation(-angle));
-            pose.mulPose(Axis.ZP.rotationDegrees(Mth.sin(time * 0.01F + entry.angle()) * 4));
-            pose.scale(-scale, -scale, scale);
-            ship.renderToBuffer(pose, buffers.getBuffer(body), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
-            ship.renderToBuffer(pose, buffers.getBuffer(glow), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
-            pose.popPose();
-            buffers.endBatch(body);
-            buffers.endBatch(glow);
+            boolean posed = false;
+            for (int pass = 0; pass < 2; pass++) {
+                RenderType type = pass == 0 ? RenderType.entitySolid(SwarmRenderers.texture(model))
+                        : RenderType.eyes(SwarmRenderers.texture(model + "_glow"));
+                for (int i = 0; i < FLEET.size(); i++) {
+                    Ship entry = FLEET.get(i);
+                    if (ARRIVAL[i] <= 0 || !entry.model().equals(model)) continue;
+                    if (!posed) {
+                        // tentacles only need posing once per model each frame
+                        ship.setupAnim(null, 0, 0, time * 0.7F, 0, 0);
+                        posed = true;
+                    }
+                    pose.pushPose();
+                    place(pose, entry, ARRIVAL[i], time, distance);
+                    ship.renderToBuffer(pose, buffers.getBuffer(type), LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY);
+                    pose.popPose();
+                }
+                buffers.endBatch(type);
+            }
         }
+        for (int i = 0; i < FLEET.size(); i++) {
+            float p = ARRIVAL[i];
+            if (p > 0.4F && p < 0.95F) flash(mc, pose, buffers, FLEET.get(i), p, time, distance);
+        }
+        buffers.endBatch(RenderType.lightning());
+    }
+
+    private static float angleOf(Ship entry, float time) {
+        return (entry.angle() + time * entry.drift()) * Mth.DEG_TO_RAD;
+    }
+
+    private static void moveTo(PoseStack pose, Ship entry, float angle, float distance) {
+        float elevation = entry.elevation() * Mth.DEG_TO_RAD;
+        pose.translate(Mth.cos(angle) * Mth.cos(elevation) * distance, Mth.sin(elevation) * distance,
+                Mth.sin(angle) * Mth.cos(elevation) * distance);
+    }
+
+    private static void place(PoseStack pose, Ship entry, float arrived, float time, float distance) {
+        float angle = angleOf(entry, time);
+        // 1 at the start of the jump, 0 once the ship has dropped out of warp
+        float warp = arrived < 0.6F ? 1 - arrived / 0.6F : 0;
+        warp *= warp;
+        // a short recoil as it brakes
+        float settle = arrived >= 0.6F ? Mth.sin((arrived - 0.6F) / 0.4F * Mth.PI * 2) * (1 - arrived) * 0.5F : 0;
+        float size = distance / 140.0F * entry.size() * 7.0F;
+
+        moveTo(pose, entry, angle, distance);
+        // streak in from behind, along the direction of travel
+        float back = warp * distance * 0.9F;
+        pose.translate(Mth.sin(angle) * back, 0, -Mth.cos(angle) * back);
+        pose.mulPose(Axis.YP.rotation(Mth.PI - angle));
+        pose.mulPose(Axis.ZP.rotationDegrees(Mth.sin(time * 0.01F + entry.angle()) * 4));
+        float thin = size * (1 - warp * 0.88F);
+        pose.scale(-thin, -thin, size * (1 + warp * 14 - settle));
+    }
+
+    /** A bright burst facing the camera at the point where a ship leaves warp. */
+    private static void flash(Minecraft mc, PoseStack pose, MultiBufferSource.BufferSource buffers, Ship entry,
+                              float arrived, float time, float distance) {
+        float strength = Mth.sin((arrived - 0.4F) / 0.55F * Mth.PI);
+        float radius = distance * 0.16F * entry.size() * (0.4F + strength);
+        pose.pushPose();
+        moveTo(pose, entry, angleOf(entry, time), distance * 0.96F);
+        pose.mulPose(mc.gameRenderer.getMainCamera().rotation());
+        Matrix4f matrix = pose.last().pose();
+        VertexConsumer out = buffers.getBuffer(RenderType.lightning());
+        ray(out, matrix, radius * 2.2F, radius * 0.12F, strength);
+        ray(out, matrix, radius * 0.12F, radius * 1.4F, strength);
+        ray(out, matrix, radius * 0.55F, radius * 0.55F, strength * 0.8F);
+        pose.popPose();
+    }
+
+    /** A diamond, drawn with both windings so it cannot be culled. */
+    private static void ray(VertexConsumer out, Matrix4f matrix, float width, float height, float alpha) {
+        int a = (int) (Mth.clamp(alpha, 0, 1) * 200);
+        float[][] corners = {{-width, 0}, {0, -height}, {width, 0}, {0, height}};
+        for (int i = 0; i < 4; i++) out.addVertex(matrix, corners[i][0], corners[i][1], 0).setColor(190, 255, 140, a);
+        for (int i = 3; i >= 0; i--) out.addVertex(matrix, corners[i][0], corners[i][1], 0).setColor(190, 255, 140, a);
     }
 }
+
