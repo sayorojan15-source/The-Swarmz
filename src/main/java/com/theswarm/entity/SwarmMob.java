@@ -1,5 +1,6 @@
 package com.theswarm.entity;
 
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.goal.MeleeAttackGoal;
@@ -32,6 +33,37 @@ public abstract class SwarmMob extends Monster {
         targetSelector.addGoal(2, new NearestAttackableTargetGoal<>(this, Player.class, true));
         targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, AbstractVillager.class, true));
         targetSelector.addGoal(3, new NearestAttackableTargetGoal<>(this, IronGolem.class, true));
+    }
+
+    public static final int ATTACK_TICKS = 12;
+    private static final byte ATTACK_EVENT = 4;
+    private int attackTicks;
+
+    /** 0 when idle, otherwise how far through the strike animation we are. */
+    public float attackProgress(float partialTick) {
+        return attackTicks <= 0 ? 0 : Math.min(1, (ATTACK_TICKS - attackTicks + partialTick) / ATTACK_TICKS);
+    }
+
+    protected void animateAttack() {
+        level().broadcastEntityEvent(this, ATTACK_EVENT);
+    }
+
+    @Override
+    public boolean doHurtTarget(Entity target) {
+        animateAttack();
+        return super.doHurtTarget(target);
+    }
+
+    @Override
+    public void handleEntityEvent(byte id) {
+        if (id == ATTACK_EVENT) attackTicks = ATTACK_TICKS;
+        else super.handleEntityEvent(id);
+    }
+
+    @Override
+    public void aiStep() {
+        super.aiStep();
+        if (attackTicks > 0) attackTicks--;
     }
 
     protected void addStrollGoal() {

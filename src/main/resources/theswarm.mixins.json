@@ -1,0 +1,11 @@
+{
+  "required": true,
+  "package": "com.theswarm.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "client": [
+    "StarBrightnessMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

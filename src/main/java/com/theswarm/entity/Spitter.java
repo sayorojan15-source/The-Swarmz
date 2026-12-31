@@ -41,6 +41,7 @@ public class Spitter extends SwarmMob implements RangedAttackMob {
         glob.shoot(dx, dy + lift, dz, 1.2F, 4.0F);
         level().addFreshEntity(glob);
         playSound(SoundEvents.LLAMA_SPIT, 1.0F, 0.6F);
+        animateAttack();
     }
 
     @Override protected SoundEvent getAmbientSound() { return SoundEvents.SPIDER_AMBIENT; }

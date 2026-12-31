@@ -56,6 +56,18 @@ public final class InvasionManager {
         }
     }
 
+    public static final int MAX_SHIPS = 24;
+
+    /** The fleet grows with every pod launched and every wave survived. */
+    public static int shipCount(InvasionData data) {
+        if (data.phase != InvasionData.INVASION) return 0;
+        return Math.min(MAX_SHIPS, 3 + data.wave * 5 + data.podsLaunched / 2);
+    }
+
+    private static PhasePayload state(InvasionData data) {
+        return new PhasePayload(data.phase, shipCount(data));
+    }
+
     public static int podsThisWave(InvasionData data) {
         return SwarmConfig.FIRST_WAVE_PODS.get() + data.wave * 3;
     }
@@ -65,6 +77,7 @@ public final class InvasionManager {
             if (now >= data.nextTime && launchPod(level, data)) {
                 data.nextTime = now + SwarmConfig.POD_INTERVAL.get();
                 data.setDirty();
+                sync(level);
             }
         } else if (data.pods.isEmpty() && data.hearts.isEmpty()) {
             data.wave++;
@@ -112,7 +125,7 @@ public final class InvasionManager {
     }
 
     private static void sync(ServerLevel overworld) {
-        PacketDistributor.sendToPlayersInDimension(overworld, new PhasePayload(InvasionData.get(overworld).phase));
+        PacketDistributor.sendToPlayersInDimension(overworld, state(InvasionData.get(overworld)));
     }
 
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
@@ -124,7 +137,7 @@ public final class InvasionManager {
     }
 
     private static void send(ServerPlayer player) {
-        PacketDistributor.sendToPlayer(player, new PhasePayload(InvasionData.get(player.serverLevel()).phase));
+        PacketDistributor.sendToPlayer(player, state(InvasionData.get(player.serverLevel())));
     }
 
     private static void announce(ServerLevel level, String text, SoundEvent sound) {

@@ -58,6 +58,9 @@ public class TheSwarm {
 
     private void payloads(RegisterPayloadHandlersEvent event) {
         event.registrar("1").playToClient(PhasePayload.TYPE, PhasePayload.CODEC,
-                (payload, context) -> PhasePayload.clientPhase = payload.phase());
+                (payload, context) -> {
+                    PhasePayload.clientPhase = payload.phase();
+                    PhasePayload.clientShips = payload.ships();
+                });
     }
 }

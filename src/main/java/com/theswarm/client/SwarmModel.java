@@ -1,48 +1,88 @@
 package com.theswarm.client;
 
-import java.util.ArrayList;
-import java.util.List;
+import com.theswarm.entity.Bulwark;
+import com.theswarm.entity.SwarmMob;
 import java.util.NoSuchElementException;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 
 /** One animated model class; parts are animated according to their names. */
 public class SwarmModel<T extends Entity> extends HierarchicalModel<T> {
+    private static final String[] SIDES = {"left", "right"};
     private final ModelPart root;
-    private final List<Animated> legs = new ArrayList<>();
-    private final List<Animated> arms = new ArrayList<>();
-
-    private record Animated(ModelPart part, float phase, float side) {}
 
     public SwarmModel(ModelPart root) {
         this.root = root;
-        for (int i = 0; i < 2; i++) {
-            find("leg_" + i + "_left", legs, i * Mth.PI, 1);
-            find("leg_" + i + "_right", legs, i * Mth.PI + Mth.PI, -1);
-        }
-        find("arm_left", arms, 0, 1);
-        find("body/arm_left", arms, 0, 1);
-        find("arm_right", arms, 0, -1);
-        find("body/arm_right", arms, 0, -1);
     }
 
-    private void find(String path, List<Animated> list, float phase, float side) {
+    @Override
+    public ModelPart root() {
+        return root;
+    }
+
+    /** Looks up a part by a path such as "body/head"; null if this creature has no such part. */
+    private ModelPart find(String path) {
         ModelPart part = root;
         for (String name : path.split("/")) {
-            part = child(part, name);
-            if (part == null) return;
+            try {
+                part = part.getChild(name);
+            } catch (NoSuchElementException e) {
+                return null;
+            }
         }
-        list.add(new Animated(part, phase, side));
+        return part;
     }
 
-    private void flap(float age, String name, float side) {
-        ModelPart wing = child(root, "wing_" + name);
-        if (wing == null) return;
-        wing.zRot += Mth.sin(age * 0.9F) * 0.55F * side;
-        ModelPart tip = child(wing, "wingtip_" + name);
-        if (tip != null) tip.zRot += Mth.sin(age * 0.9F - 0.9F) * 0.45F * side;
+    @Override
+    public void setupAnim(T entity, float swing, float amount, float age, float headYaw, float headPitch) {
+        root.getAllParts().forEach(ModelPart::resetPose);
+        float attack = entity instanceof SwarmMob mob ? mob.attackProgress(age - mob.tickCount) : 0;
+        float flinch = entity instanceof LivingEntity living && living.hurtTime > 0
+                ? Mth.sin(living.hurtTime / 10.0F * Mth.PI) : 0;
+        boolean heavy = entity instanceof Bulwark;
+        boolean airborne = entity instanceof SwarmMob mob && !mob.onGround();
+        amount = Math.min(1, amount);
+
+        // wind up (negative), snap through (positive), then settle
+        float strike = 0;
+        if (attack > 0) {
+            if (attack < 0.4F) strike = -Mth.sin(attack / 0.4F * Mth.HALF_PI);
+            else if (attack < 0.6F) strike = Mth.lerp((attack - 0.4F) / 0.2F, -1.0F, 0.7F);
+            else strike = Mth.lerp((attack - 0.6F) / 0.4F, 0.7F, 0.0F);
+        }
+
+        float pace = swing * (heavy ? 0.45F : 0.9F);
+        ModelPart head = find("head");
+        if (head == null) head = find("body/head");
+        boolean insect = find("head") != null;
+
+        legs(pace, amount, insect, heavy, airborne);
+        body(pace, amount, age, strike, heavy);
+        arms(pace, amount, age, strike, heavy);
+
+        if (head != null) {
+            head.yRot += headYaw * Mth.DEG_TO_RAD * 0.8F;
+            head.xRot += headPitch * Mth.DEG_TO_RAD * 0.6F;
+            // idle twitching, lunge with the strike, jerk back when hurt
+            head.zRot += Mth.sin(age * 0.07F) * Mth.sin(age * 0.023F) * 0.12F;
+            head.xRot += strike * 0.35F - flinch * 0.5F;
+            head.z -= Math.max(0, strike) * 2.5F;
+            float gape = Math.max(0, Mth.sin(age * 0.11F)) * 0.08F + (attack > 0 ? Mth.sin(attack * Mth.PI) * 0.7F : 0);
+            ModelPart jaw = child(head, "jaw");
+            if (jaw != null) jaw.xRot += gape;
+            for (int i = 0; i < 2; i++) {
+                ModelPart mandible = child(head, "jaw_" + SIDES[i]);
+                if (mandible != null) mandible.yRot += (i == 0 ? -1 : 1) * (gape + Mth.sin(age * 0.9F) * 0.05F);
+            }
+        }
+
+        tail(age, swing, amount, strike);
+        wings(age, amount, strike);
+        nest(age, flinch);
+        podAndShip(age);
     }
 
     private static ModelPart child(ModelPart parent, String name) {
@@ -53,52 +93,148 @@ public class SwarmModel<T extends Entity> extends HierarchicalModel<T> {
         }
     }
 
-    @Override
-    public ModelPart root() {
-        return root;
-    }
-
-    @Override
-    public void setupAnim(T entity, float swing, float amount, float age, float headYaw, float headPitch) {
-        root.getAllParts().forEach(ModelPart::resetPose);
-        for (Animated leg : legs) {
-            float wave = Mth.cos(swing * 0.9F + leg.phase) * amount;
-            if (child(root, "head") != null) {
-                // insect legs sweep and lift
-                leg.part.yRot += wave * 0.6F * leg.side;
-                leg.part.zRot -= Math.max(0, Mth.sin(swing * 0.9F + leg.phase)) * amount * 0.4F * leg.side;
-            } else {
-                leg.part.xRot += wave * 0.9F;
+    private void legs(float pace, float amount, boolean insect, boolean heavy, boolean airborne) {
+        for (int pair = 0; pair < 2; pair++) {
+            for (int i = 0; i < 2; i++) {
+                ModelPart leg = find("leg_" + pair + "_" + SIDES[i]);
+                if (leg == null) continue;
+                float side = i == 0 ? 1 : -1;
+                // diagonal pairs move together
+                float phase = pace + (pair + i) % 2 * Mth.PI;
+                float stride = Mth.cos(phase) * amount;
+                float lift = Math.max(0, -Mth.sin(phase)) * amount;
+                ModelPart shin = child(leg, "shin_" + pair + "_" + SIDES[i]);
+                if (insect && !heavy) {
+                    leg.yRot += stride * 0.6F * side;
+                    leg.zRot -= lift * 0.45F * side;
+                    if (shin != null) shin.zRot += lift * 0.3F * side;
+                    if (airborne) leg.zRot += 0.3F * side;
+                } else {
+                    leg.xRot += stride * (heavy ? 0.45F : 0.8F);
+                    leg.y -= lift * (heavy ? 2.5F : 0);
+                    if (shin != null) shin.xRot += lift * (heavy ? 0.35F : 0.7F);
+                    ModelPart foot = shin == null ? null : child(shin, "foot_" + SIDES[i]);
+                    if (foot != null) foot.xRot -= lift * 0.6F - stride * 0.2F;
+                    if (airborne && !heavy) {
+                        leg.xRot -= 0.5F;
+                        if (shin != null) shin.xRot += 0.6F;
+                    }
+                }
             }
         }
-        for (Animated arm : arms) {
-            arm.part.xRot += Mth.sin(age * 0.08F) * 0.06F;
-            if (attackTime > 0) arm.part.xRot -= Mth.sin(attackTime * Mth.PI) * 1.4F;
+    }
+
+    private void body(float pace, float amount, float age, float strike, boolean heavy) {
+        ModelPart body = find("body");
+        if (body == null) return;
+        float breathe = Mth.sin(age * 0.09F);
+        body.xScale = 1 + breathe * 0.025F;
+        body.yScale = 1 + breathe * 0.025F;
+        body.y += Math.abs(Mth.sin(pace)) * amount * (heavy ? 1.6F : 0.7F);
+        body.zRot += Mth.cos(pace) * amount * (heavy ? 0.09F : 0.04F);
+        body.xRot += strike * (heavy ? 0.25F : 0.15F);
+    }
+
+    private void arms(float pace, float amount, float age, float strike, boolean heavy) {
+        for (int i = 0; i < 2; i++) {
+            ModelPart arm = find("arm_" + SIDES[i]);
+            if (arm == null) arm = find("body/arm_" + SIDES[i]);
+            if (arm == null) continue;
+            float side = i == 0 ? 1 : -1;
+            float idle = Mth.sin(age * 0.08F + i * 1.7F);
+            arm.xRot += idle * 0.07F + Mth.cos(pace + i * Mth.PI) * amount * 0.35F + strike * (heavy ? 1.1F : 1.5F);
+            arm.zRot -= side * Math.max(0, -strike) * 0.5F;
+            ModelPart fore = child(arm, "forearm_" + SIDES[i]);
+            if (fore == null) fore = child(arm, "fore_" + SIDES[i]);
+            ModelPart blade = child(fore != null ? fore : arm, "blade_" + SIDES[i]);
+            // blades fold back on the wind-up and whip out on the cut
+            if (fore != null) fore.xRot += idle * 0.05F + strike * 0.6F;
+            if (blade != null) blade.xRot += strike * 0.8F;
         }
-        ModelPart head = child(root, "head");
-        ModelPart body = child(root, "body");
-        if (head == null && body != null) head = child(body, "head");
-        if (head != null) {
-            head.yRot += headYaw * Mth.DEG_TO_RAD * 0.8F;
-            head.xRot += headPitch * Mth.DEG_TO_RAD * 0.6F;
+        for (int i = 0; i < 2; i++) {
+            ModelPart claw = find("claw_" + SIDES[i]);
+            if (claw != null) claw.xRot += Mth.sin(age * 0.2F + i) * 0.15F + strike * 1.2F;
         }
-        ModelPart tail = child(root, "tail");
-        if (tail != null) {
-            tail.yRot += Mth.sin(age * 0.1F) * 0.25F;
-            tail.getChild("tail2").yRot += Mth.sin(age * 0.1F - 1) * 0.3F;
+    }
+
+    private void tail(float age, float swing, float amount, float strike) {
+        ModelPart part = find("tail");
+        if (part == null) return;
+        String[] next = {"tail2", "sting"};
+        float wag = age * 0.1F + swing * 0.5F;
+        part.yRot += Mth.sin(wag) * (0.18F + amount * 0.15F);
+        part.xRot += Mth.sin(age * 0.06F) * 0.06F;
+        for (int i = 0; i < next.length; i++) {
+            part = child(part, next[i]);
+            if (part == null) return;
+            part.yRot += Mth.sin(wag - (i + 1) * 0.9F) * 0.3F;
+            part.xRot += strike * 0.4F;
         }
-        ModelPart heart = child(root, "heart");
-        if (heart != null) {
-            float beat = 1 + Math.max(0, Mth.sin(age * 0.21F)) * 0.12F;
-            heart.xScale = beat;
-            heart.yScale = beat;
-            heart.zScale = beat;
+    }
+
+    private void wings(float age, float amount, float strike) {
+        for (int i = 0; i < 2; i++) {
+            ModelPart wing = find("wing_" + SIDES[i]);
+            if (wing == null) continue;
+            float side = i == 0 ? 1 : -1;
+            float beat = age * (0.75F + amount * 0.35F);
+            wing.zRot += Mth.sin(beat) * 0.65F * side;
+            wing.yRot += Mth.cos(beat) * 0.15F * side;
+            ModelPart tip = child(wing, "wingtip_" + SIDES[i]);
+            if (tip != null) tip.zRot += Mth.sin(beat - 1.1F) * 0.6F * side;
+            ModelPart body = find("body");
+            if (i == 0 && body != null) {
+                body.y += Mth.cos(beat) * 0.8F;
+                body.xRot += strike * 0.4F + amount * 0.2F;
+            }
+        }
+    }
+
+    private void nest(float age, float flinch) {
+        ModelPart heart = find("heart");
+        if (heart == null) return;
+        // a double "lub-dub" beat
+        float cycle = age % 30;
+        float beat = cycle < 5 ? Mth.sin(cycle / 5 * Mth.PI)
+                : cycle > 7 && cycle < 12 ? Mth.sin((cycle - 7) / 5 * Mth.PI) * 0.6F : 0;
+        float size = 1 + beat * 0.14F + flinch * 0.1F;
+        heart.xScale = size;
+        heart.yScale = size;
+        heart.zScale = size;
+        for (int i = 0; i < 6; i++) {
+            ModelPart rib = find("rib" + i + "/ribA" + i);
+            if (rib != null) {
+                float open = Mth.sin(age * 0.05F + i) * 0.06F + beat * 0.08F - flinch * 0.25F;
+                rib.xRot -= open;
+                ModelPart mid = child(rib, "ribB" + i);
+                if (mid != null) mid.xRot += open * 0.6F;
+            }
+            ModelPart sac = find("sac" + i);
+            if (sac != null) {
+                float swell = 1 + Mth.sin(age * 0.13F + i * 2) * 0.1F;
+                sac.xScale = swell;
+                sac.yScale = swell;
+                sac.zScale = swell;
+            }
+        }
+    }
+
+    private void podAndShip(float age) {
+        for (int i = 0; i < 4; i++) {
+            ModelPart fin = find("fin" + i + "/finA" + i);
+            if (fin != null) fin.xRot += 0.15F + Mth.sin(age * 0.8F + i) * 0.1F;
         }
         for (int i = 0; i < 6; i++) {
-            ModelPart tent = child(root, "tent" + i);
-            if (tent != null) tent.xRot += Mth.sin(age * 0.04F + i) * 0.15F;
+            ModelPart tentacle = find("tent" + i);
+            if (tentacle == null) continue;
+            tentacle.xRot += Mth.sin(age * 0.04F + i) * 0.14F;
+            tentacle.yRot += Mth.cos(age * 0.03F + i * 2) * 0.12F;
+            ModelPart mid = child(tentacle, "tip" + i);
+            if (mid == null) continue;
+            mid.xRot += Mth.sin(age * 0.04F + i - 1.2F) * 0.22F;
+            ModelPart end = child(mid, "end" + i);
+            if (end == null) end = child(mid, "tipb" + i);
+            if (end != null) end.xRot += Mth.sin(age * 0.04F + i - 2.4F) * 0.3F;
         }
-        flap(age, "left", 1);
-        flap(age, "right", -1);
     }
 }

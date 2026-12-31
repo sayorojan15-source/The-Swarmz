@@ -1,5 +1,6 @@
 package com.theswarm;
 
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -30,6 +31,14 @@ public final class SwarmCommands {
                     say(c.getSource(), "Invasion stopped.");
                     return 1;
                 }))
+                .then(Commands.literal("wave").then(Commands.argument("number", IntegerArgumentType.integer(1, 20)).executes(c -> {
+                    ServerLevel level = c.getSource().getServer().overworld();
+                    InvasionData data = InvasionData.get(level);
+                    data.wave = IntegerArgumentType.getInteger(c, "number") - 1;
+                    InvasionManager.setPhase(level, data, data.phase);
+                    say(c.getSource(), "Wave set to " + (data.wave + 1) + ".");
+                    return 1;
+                })))
                 .then(Commands.literal("status").executes(c -> {
                     InvasionData d = InvasionData.get(c.getSource().getServer().overworld());
                     String[] names = {"calm", "omen", "invasion", "reprieve"};

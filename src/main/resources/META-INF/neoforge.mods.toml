@@ -4,9 +4,12 @@ license="All Rights Reserved"
 
 [[mods]]
 modId="theswarm"
-version="0.3.0"
+version="0.4.0"
 displayName="The Great Devourer"
 description="Hive ships arrive, bio pods fall, and the infestation spreads."
+
+[[mixins]]
+config="theswarm.mixins.json"
 
 [[dependencies.theswarm]]
 modId="neoforge"

@@ -71,6 +71,7 @@ public final class SwarmRenderers {
             pose.mulPose(Axis.YP.rotationDegrees((pod.tickCount + partial) * 9));
             pose.scale(-1.3F, -1.3F, 1.3F);
             pose.translate(0, -0.75, 0);
+            model.setupAnim(pod, 0, 0, pod.tickCount + partial, 0, 0);
             model.renderToBuffer(pose, buffers.getBuffer(model.renderType(texture("drop_pod"))), light, OverlayTexture.NO_OVERLAY);
             model.renderToBuffer(pose, buffers.getBuffer(RenderType.eyes(texture("drop_pod_glow"))), light, OverlayTexture.NO_OVERLAY);
             pose.popPose();
