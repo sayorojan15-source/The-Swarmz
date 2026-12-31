@@ -8,4 +8,3 @@ Kill every Broodheart after the last pod to win a reprieve. The next wave is big
 Commands (operator): `/swarm start`, `/swarm status`, `/swarm stop`
 Settings: `config/theswarm-common.toml`
 
-Build: push this folder to a GitHub repository; the Build workflow uploads the jar.
