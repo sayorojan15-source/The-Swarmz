@@ -6,13 +6,23 @@ import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.goal.LeapAtTargetGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Level;
 
 public class Reaver extends SwarmMob {
     public Reaver(EntityType<? extends Reaver> type, Level level) {
         super(type, level);
+    }
+
+    /** Scrambles up walls that stand between it and its prey. */
+    @Override
+    public boolean onClimbable() {
+        return horizontalCollision && getTarget() != null || super.onClimbable();
+    }
+
+    @Override
+    public boolean causeFallDamage(float distance, float multiplier, DamageSource source) {
+        return distance > 8 && super.causeFallDamage(distance - 8, multiplier, source);
     }
 
     public static AttributeSupplier.Builder attributes() {
@@ -27,7 +37,7 @@ public class Reaver extends SwarmMob {
     @Override
     protected void registerGoals() {
         super.registerGoals();
-        goalSelector.addGoal(2, new LeapAtTargetGoal(this, 0.45F));
+        goalSelector.addGoal(2, new PounceGoal(this));
     }
 
     @Override protected SoundEvent getAmbientSound() { return SoundEvents.RAVAGER_AMBIENT; }

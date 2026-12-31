@@ -24,6 +24,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.neoforged.api.distmarker.Dist;
 import org.joml.Matrix4f;
+import org.joml.Vector3f;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.client.event.ClientPlayerNetworkEvent;
@@ -83,10 +84,14 @@ public final class SkyEffects {
                     if (warpCooldown > 0) continue;
                     warpCooldown = 9;
                     if (mc.player != null && mc.level.dimension() == Level.OVERWORLD) {
-                        mc.player.playSound(SoundEvents.END_PORTAL_SPAWN, 0.12F, 1.6F);
+                        mc.player.playSound(SoundEvents.BEACON_POWER_SELECT, 0.35F, 0.5F);
                     }
                 }
-                ARRIVAL[i] = Math.min(1, ARRIVAL[i] + 0.028F);
+                float before = ARRIVAL[i];
+                ARRIVAL[i] = Math.min(1, before + 0.026F);
+                if (before < EXIT && ARRIVAL[i] >= EXIT && mc.player != null && mc.level.dimension() == Level.OVERWORLD) {
+                    mc.player.playSound(SoundEvents.LIGHTNING_BOLT_THUNDER, 0.3F, 0.6F);
+                }
             } else {
                 ARRIVAL[i] = Math.max(0, ARRIVAL[i] - 0.035F);
             }
@@ -139,7 +144,7 @@ public final class SkyEffects {
                         : RenderType.eyes(SwarmRenderers.texture(model + "_glow"));
                 for (int i = 0; i < FLEET.size(); i++) {
                     Ship entry = FLEET.get(i);
-                    if (ARRIVAL[i] <= 0 || !entry.model().equals(model)) continue;
+                    if (ARRIVAL[i] <= PUNCH || !entry.model().equals(model)) continue;
                     if (!posed) {
                         // tentacles only need posing once per model each frame
                         ship.setupAnim(null, 0, 0, time * 0.7F, 0, 0);
@@ -154,8 +159,7 @@ public final class SkyEffects {
             }
         }
         for (int i = 0; i < FLEET.size(); i++) {
-            float p = ARRIVAL[i];
-            if (p > 0.4F && p < 0.95F) flash(mc, pose, buffers, FLEET.get(i), p, time, distance);
+            if (ARRIVAL[i] > 0 && ARRIVAL[i] < 1) warpEffects(mc, pose, buffers, FLEET.get(i), ARRIVAL[i], time, distance);
         }
         buffers.endBatch(RenderType.lightning());
     }
@@ -170,47 +174,97 @@ public final class SkyEffects {
                 Mth.sin(angle) * Mth.cos(elevation) * distance);
     }
 
+    // arrival timeline: tunnel line, ship punches through, flash and shockwave, settle
+    private static final float PUNCH = 0.3F;
+    private static final float EXIT = 0.45F;
+
     private static void place(PoseStack pose, Ship entry, float arrived, float time, float distance) {
         float angle = angleOf(entry, time);
-        // 1 at the start of the jump, 0 once the ship has dropped out of warp
-        float warp = arrived < 0.6F ? 1 - arrived / 0.6F : 0;
-        warp *= warp;
-        // a short recoil as it brakes
-        float settle = arrived >= 0.6F ? Mth.sin((arrived - 0.6F) / 0.4F * Mth.PI * 2) * (1 - arrived) * 0.5F : 0;
+        // 0 to 1 while the ship tears out of warp; it brakes very hard at the end
+        float q = Mth.clamp((arrived - PUNCH) / (EXIT - PUNCH), 0, 1);
+        float left = (1 - q) * (1 - q) * (1 - q);
+        float settle = arrived > EXIT ? Mth.sin((arrived - EXIT) * 22) * (1 - arrived) * (1 - arrived) * 0.3F : 0;
         float size = distance / 140.0F * entry.size() * 7.0F;
 
         moveTo(pose, entry, angle, distance);
-        // streak in from behind, along the direction of travel
-        float back = warp * distance * 0.9F;
+        float back = left * distance * 1.6F;
         pose.translate(Mth.sin(angle) * back, 0, -Mth.cos(angle) * back);
         pose.mulPose(Axis.YP.rotation(Mth.PI - angle));
         pose.mulPose(Axis.ZP.rotationDegrees(Mth.sin(time * 0.01F + entry.angle()) * 4));
-        float thin = size * (1 - warp * 0.88F);
-        pose.scale(-thin, -thin, size * (1 + warp * 14 - settle));
+        float thin = size * (0.12F + 0.88F * q * q);
+        pose.scale(-thin, -thin, size * (1 + left * 22 - settle));
     }
 
-    /** A bright burst facing the camera at the point where a ship leaves warp. */
-    private static void flash(Minecraft mc, PoseStack pose, MultiBufferSource.BufferSource buffers, Ship entry,
-                              float arrived, float time, float distance) {
-        float strength = Mth.sin((arrived - 0.4F) / 0.55F * Mth.PI);
-        float radius = distance * 0.16F * entry.size() * (0.4F + strength);
-        pose.pushPose();
-        moveTo(pose, entry, angleOf(entry, time), distance * 0.96F);
-        pose.mulPose(mc.gameRenderer.getMainCamera().rotation());
-        Matrix4f matrix = pose.last().pose();
+    private static void warpEffects(Minecraft mc, PoseStack pose, MultiBufferSource.BufferSource buffers, Ship entry,
+                                    float arrived, float time, float distance) {
+        float angle = angleOf(entry, time);
+        float elevation = entry.elevation() * Mth.DEG_TO_RAD;
+        Vector3f end = new Vector3f(Mth.cos(angle) * Mth.cos(elevation), Mth.sin(elevation),
+                Mth.sin(angle) * Mth.cos(elevation)).mul(distance * 0.97F);
         VertexConsumer out = buffers.getBuffer(RenderType.lightning());
-        ray(out, matrix, radius * 2.2F, radius * 0.12F, strength);
-        ray(out, matrix, radius * 0.12F, radius * 1.4F, strength);
-        ray(out, matrix, radius * 0.55F, radius * 0.55F, strength * 0.8F);
-        pose.popPose();
+
+        // the warp line: it shoots out along the flight path, then collapses behind the ship
+        if (arrived < EXIT + 0.15F) {
+            Vector3f start = new Vector3f(end).add(Mth.sin(angle) * distance * 1.6F, 0, -Mth.cos(angle) * distance * 1.6F);
+            float head = Mth.clamp(arrived / PUNCH, 0, 1);
+            float tail = Mth.clamp((arrived - PUNCH) / (EXIT + 0.15F - PUNCH), 0, 1);
+            Vector3f from = new Vector3f(start).lerp(end, tail);
+            Vector3f to = new Vector3f(start).lerp(end, head);
+            float width = distance * 0.012F * entry.size() * (arrived > PUNCH ? 2.2F : 1);
+            beam(out, pose.last().pose(), from, to, width * 3, 70, 150, 255, 90);
+            beam(out, pose.last().pose(), from, to, width, 225, 245, 255, 230);
+        }
+
+        if (arrived >= EXIT - 0.04F) {
+            float t = Mth.clamp((arrived - EXIT + 0.04F) / (1.04F - EXIT), 0, 1);
+            float fade = (1 - t) * (1 - t);
+            pose.pushPose();
+            pose.translate(end.x, end.y, end.z);
+            pose.mulPose(mc.gameRenderer.getMainCamera().rotation());
+            Matrix4f matrix = pose.last().pose();
+            float flare = distance * 0.3F * entry.size() * (1 + t);
+            // white-hot core with a long horizontal lens streak
+            ray(out, matrix, flare * 2.4F, flare * 0.05F, fade);
+            ray(out, matrix, flare * 0.6F, flare * 0.6F, fade);
+            // expanding shockwave ring
+            ring(out, matrix, distance * 0.42F * entry.size() * (float) Math.sqrt(t), distance * 0.02F * entry.size(), fade);
+            pose.popPose();
+        }
     }
 
-    /** A diamond, drawn with both windings so it cannot be culled. */
-    private static void ray(VertexConsumer out, Matrix4f matrix, float width, float height, float alpha) {
-        int a = (int) (Mth.clamp(alpha, 0, 1) * 200);
-        float[][] corners = {{-width, 0}, {0, -height}, {width, 0}, {0, height}};
-        for (int i = 0; i < 4; i++) out.addVertex(matrix, corners[i][0], corners[i][1], 0).setColor(190, 255, 140, a);
-        for (int i = 3; i >= 0; i--) out.addVertex(matrix, corners[i][0], corners[i][1], 0).setColor(190, 255, 140, a);
+    private static void beam(VertexConsumer out, Matrix4f matrix, Vector3f from, Vector3f to, float width,
+                             int r, int g, int b, int a) {
+        Vector3f side = new Vector3f(to).sub(from).cross(to);
+        if (side.lengthSquared() < 1.0E-6F) return;
+        side.normalize().mul(width);
+        quad(out, matrix, new Vector3f(from).add(side), new Vector3f(to).add(side),
+                new Vector3f(to).sub(side), new Vector3f(from).sub(side), r, g, b, a);
+    }
+
+    /** Drawn with both windings so it cannot be culled. */
+    private static void quad(VertexConsumer out, Matrix4f matrix, Vector3f a, Vector3f b, Vector3f c, Vector3f d,
+                             int red, int green, int blue, int alpha) {
+        for (Vector3f v : new Vector3f[]{a, b, c, d, d, c, b, a}) {
+            out.addVertex(matrix, v.x, v.y, v.z).setColor(red, green, blue, alpha);
+        }
+    }
+
+    private static void ray(VertexConsumer out, Matrix4f matrix, float width, float height, float strength) {
+        quad(out, matrix, new Vector3f(-width, 0, 0), new Vector3f(0, -height, 0), new Vector3f(width, 0, 0),
+                new Vector3f(0, height, 0), 200, 230, 255, (int) (Mth.clamp(strength, 0, 1) * 220));
+    }
+
+    private static void ring(VertexConsumer out, Matrix4f matrix, float radius, float thickness, float strength) {
+        int alpha = (int) (Mth.clamp(strength, 0, 1) * 180);
+        for (int i = 0; i < 24; i++) {
+            float a = i * Mth.TWO_PI / 24;
+            float b = (i + 1) * Mth.TWO_PI / 24;
+            quad(out, matrix, new Vector3f(Mth.cos(a) * radius, Mth.sin(a) * radius, 0),
+                    new Vector3f(Mth.cos(b) * radius, Mth.sin(b) * radius, 0),
+                    new Vector3f(Mth.cos(b) * (radius + thickness), Mth.sin(b) * (radius + thickness), 0),
+                    new Vector3f(Mth.cos(a) * (radius + thickness), Mth.sin(a) * (radius + thickness), 0),
+                    110, 180, 255, alpha);
+        }
     }
 }
 

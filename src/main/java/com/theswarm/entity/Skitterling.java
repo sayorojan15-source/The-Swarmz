@@ -14,6 +14,18 @@ public class Skitterling extends SwarmMob {
         super(type, level);
     }
 
+    /** Scrambles up walls that stand between it and its prey. */
+    @Override
+    public boolean onClimbable() {
+        return horizontalCollision && getTarget() != null || super.onClimbable();
+    }
+
+    @Override
+    protected void registerGoals() {
+        super.registerGoals();
+        goalSelector.addGoal(2, new FlankGoal(this));
+    }
+
     public static AttributeSupplier.Builder attributes() {
         return Monster.createMonsterAttributes()
                 .add(Attributes.MAX_HEALTH, 10.0)

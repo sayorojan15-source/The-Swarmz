@@ -1,6 +1,7 @@
 package com.theswarm.client;
 
 import com.theswarm.entity.Bulwark;
+import com.theswarm.entity.Colossus;
 import com.theswarm.entity.Skitterling;
 import com.theswarm.entity.Spitter;
 import com.theswarm.entity.SwarmMob;
@@ -66,7 +67,7 @@ public class SwarmModel<T extends Entity> extends HierarchicalModel<T> {
         float attack = entity instanceof SwarmMob mob ? mob.attackProgress(age - mob.tickCount) : 0;
         float flinch = entity instanceof LivingEntity living && living.hurtTime > 0
                 ? Mth.sin(living.hurtTime / 10.0F * Mth.PI) : 0;
-        boolean heavy = entity instanceof Bulwark;
+        boolean heavy = entity instanceof Bulwark || entity instanceof Colossus;
         boolean airborne = entity instanceof SwarmMob mob && !mob.onGround();
         amount = Math.min(1, amount);
 
@@ -115,6 +116,10 @@ public class SwarmModel<T extends Entity> extends HierarchicalModel<T> {
         }
         wings(age, amount, strike);
         nest(age, flinch);
+        for (int i = 0; i < 2; i++) {
+            ModelPart cannon = find("body/cannon_" + SIDES[i]);
+            if (cannon != null) cannon.xRot += Mth.sin(age * 0.06F + i) * 0.04F - Math.max(0, strike) * 0.3F;
+        }
         podAndShip(age);
     }
 

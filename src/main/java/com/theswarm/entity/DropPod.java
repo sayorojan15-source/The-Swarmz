@@ -8,6 +8,8 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
@@ -30,8 +32,21 @@ public class DropPod extends Entity {
         carriesHeart = value;
     }
 
+    private static final EntityDataAccessor<Boolean> TITAN =
+            SynchedEntityData.defineId(DropPod.class, EntityDataSerializers.BOOLEAN);
+
+    public boolean isTitan() {
+        return entityData.get(TITAN);
+    }
+
+    public void setTitan(boolean value) {
+        entityData.set(TITAN, value);
+    }
+
     @Override
-    protected void defineSynchedData(SynchedEntityData.Builder builder) {}
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        builder.define(TITAN, false);
+    }
 
     @Override
     public void tick() {
@@ -54,7 +69,12 @@ public class DropPod extends Entity {
     private void burst(ServerLevel level) {
         BlockPos center = blockPosition();
         level.playSound(null, center, SoundEvents.SLIME_BLOCK_BREAK, SoundSource.HOSTILE, 4.0F, 0.5F);
-        level.explode(this, getX(), getY() + 0.5, getZ(), 2.5F, Level.ExplosionInteraction.NONE);
+        level.explode(this, getX(), getY() + 0.5, getZ(), isTitan() ? 6.0F : 2.5F, Level.ExplosionInteraction.NONE);
+        if (isTitan()) {
+            Registry.COLOSSUS.get().spawn(level, center.above(), MobSpawnType.EVENT);
+            Component warning = Component.literal("A COLOSSUS has made landfall!").withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD);
+            level.players().forEach(p -> p.sendSystemMessage(warning));
+        }
         for (BlockPos pos : BlockPos.betweenClosed(center.offset(-3, -3, -3), center.offset(3, 0, 3))) {
             double d = pos.distSqr(center.below());
             if (d <= 3 && pos.getY() < center.getY() && Infection.canConsume(level, pos)) {
@@ -107,10 +127,12 @@ public class DropPod extends Entity {
     @Override
     protected void readAdditionalSaveData(CompoundTag tag) {
         carriesHeart = tag.getBoolean("Heart");
+        setTitan(tag.getBoolean("Titan"));
     }
 
     @Override
     protected void addAdditionalSaveData(CompoundTag tag) {
         tag.putBoolean("Heart", carriesHeart);
+        tag.putBoolean("Titan", isTitan());
     }
 }

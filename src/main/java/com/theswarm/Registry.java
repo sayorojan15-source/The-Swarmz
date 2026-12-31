@@ -3,6 +3,7 @@ package com.theswarm;
 import com.theswarm.entity.AcidGlob;
 import com.theswarm.entity.Broodheart;
 import com.theswarm.entity.Bulwark;
+import com.theswarm.entity.Colossus;
 import com.theswarm.entity.DropPod;
 import com.theswarm.entity.Gloomwing;
 import com.theswarm.entity.Reaver;
@@ -54,6 +55,11 @@ public final class Registry {
             () -> EntityType.Builder.of(Gloomwing::new, MobCategory.MONSTER).sized(1.0F, 0.8F).clientTrackingRange(8).build("gloomwing"));
     public static final DeferredItem<DeferredSpawnEggItem> GLOOMWING_EGG = ITEMS.register("gloomwing_spawn_egg",
             () -> new DeferredSpawnEggItem(GLOOMWING, 0x5A2430, 0x8E6064, new Item.Properties()));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<Colossus>> COLOSSUS = ENTITIES.register("colossus",
+            () -> EntityType.Builder.of(Colossus::new, MobCategory.MONSTER).sized(3.2F, 5.2F).clientTrackingRange(12).build("colossus"));
+    public static final DeferredItem<DeferredSpawnEggItem> COLOSSUS_EGG = ITEMS.register("colossus_spawn_egg",
+            () -> new DeferredSpawnEggItem(COLOSSUS, 0x1A060C, 0xAAFF3C, new Item.Properties()));
 
     public static final DeferredItem<DeferredSpawnEggItem> SPITTER_EGG = ITEMS.register("spitter_spawn_egg",
             () -> new DeferredSpawnEggItem(SPITTER, 0x8E6064, 0xAAFF3C, new Item.Properties()));

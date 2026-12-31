@@ -1,5 +1,11 @@
 package com.theswarm.entity;
 
+import com.theswarm.SwarmConfig;
+import net.minecraft.core.BlockPos;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.world.level.GameRules;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -73,6 +79,21 @@ public abstract class SwarmMob extends Monster {
     public boolean canAttack(LivingEntity target) {
         return !(target instanceof SwarmMob) && !(target instanceof Broodheart) && !(target instanceof ArmorStand)
                 && super.canAttack(target);
+    }
+
+    /** Breaks weak blocks around the upper body. Containers, machines and hard blocks are spared. */
+    protected void smashWalls(float maxHardness) {
+        if (!SwarmConfig.BULWARK_BREAKS_BLOCKS.get() || !level().getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) return;
+        AABB box = getBoundingBox().inflate(0.7, 0.0, 0.7);
+        boolean broke = false;
+        for (BlockPos pos : BlockPos.betweenClosed(BlockPos.containing(box.minX, box.minY + 1.0, box.minZ),
+                BlockPos.containing(box.maxX, box.maxY, box.maxZ))) {
+            BlockState state = level().getBlockState(pos);
+            float hardness = state.getDestroySpeed(level(), pos);
+            if (state.isAir() || state.hasBlockEntity() || hardness < 0 || hardness > maxHardness) continue;
+            broke |= level().destroyBlock(pos.immutable(), true, this);
+        }
+        if (broke) playSound(SoundEvents.RAVAGER_ATTACK, 2.0F, 0.6F);
     }
 
     /** Hunters are only removed when they are very far from every player. */

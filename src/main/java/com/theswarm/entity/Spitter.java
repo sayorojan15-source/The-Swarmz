@@ -7,10 +7,10 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.ai.goal.RangedAttackGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.entity.monster.RangedAttackMob;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.phys.Vec3;
 
 /** Keeps its distance and lobs acid. */
 public class Spitter extends SwarmMob implements RangedAttackMob {
@@ -28,15 +28,19 @@ public class Spitter extends SwarmMob implements RangedAttackMob {
 
     @Override
     protected void addAttackGoal() {
-        goalSelector.addGoal(3, new RangedAttackGoal(this, 1.0, 40, 16.0F));
+        goalSelector.addGoal(3, new KiteGoal(this));
     }
 
     @Override
     public void performRangedAttack(LivingEntity target, float power) {
+        spitAt(new Vec3(target.getX(), target.getY(0.4), target.getZ()));
+    }
+
+    void spitAt(Vec3 aim) {
         AcidGlob glob = new AcidGlob(level(), this);
-        double dx = target.getX() - getX();
-        double dz = target.getZ() - getZ();
-        double dy = target.getY(0.4) - glob.getY();
+        double dx = aim.x - getX();
+        double dz = aim.z - getZ();
+        double dy = aim.y - glob.getY();
         double lift = Math.sqrt(dx * dx + dz * dz) * 0.12;
         glob.shoot(dx, dy + lift, dz, 1.2F, 4.0F);
         level().addFreshEntity(glob);

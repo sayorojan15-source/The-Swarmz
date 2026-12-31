@@ -1,6 +1,8 @@
 package com.theswarm;
 
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.theswarm.entity.DropPod;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.network.chat.Component;
@@ -29,6 +31,17 @@ public final class SwarmCommands {
                     // push the next arrival out so it does not restart at once
                     data.nextTime = level.getGameTime() + SwarmConfig.REPRIEVE_DAYS.get() * 24000L;
                     say(c.getSource(), "Invasion stopped.");
+                    return 1;
+                }))
+                .then(Commands.literal("titan").executes(c -> {
+                    ServerLevel level = c.getSource().getLevel();
+                    Vec3 at = c.getSource().getPosition();
+                    DropPod pod = Registry.DROP_POD.get().create(level);
+                    if (pod == null) return 0;
+                    pod.moveTo(at.x + 20, at.y + 80, at.z, 0, 0);
+                    pod.setTitan(true);
+                    level.addFreshEntity(pod);
+                    say(c.getSource(), "Titan pod inbound.");
                     return 1;
                 }))
                 .then(Commands.literal("wave").then(Commands.argument("number", IntegerArgumentType.integer(1, 20)).executes(c -> {

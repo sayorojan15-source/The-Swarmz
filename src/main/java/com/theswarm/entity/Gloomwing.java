@@ -40,6 +40,11 @@ public class Gloomwing extends SwarmMob {
     }
 
     @Override
+    protected void addAttackGoal() {
+        goalSelector.addGoal(3, new DiveGoal(this));
+    }
+
+    @Override
     protected void addStrollGoal() {
         goalSelector.addGoal(6, new WaterAvoidingRandomFlyingGoal(this, 1.0));
     }

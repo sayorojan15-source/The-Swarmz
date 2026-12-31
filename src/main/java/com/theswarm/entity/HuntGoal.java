@@ -60,7 +60,8 @@ public class HuntGoal extends Goal {
         }
         for (Player player : mob.level().players()) {
             if (player.isCreative() || player.isSpectator() || !player.isAlive() || !mob.canAttack(player)) continue;
-            double d = mob.distanceToSqr(player);
+            // players count as much closer than they are, so the swarm prefers them
+            double d = mob.distanceToSqr(player) * 0.35;
             if (d < bestDistance) {
                 best = player;
                 bestDistance = d;

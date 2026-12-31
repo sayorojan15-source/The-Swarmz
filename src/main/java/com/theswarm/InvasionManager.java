@@ -103,6 +103,8 @@ public final class InvasionManager {
             pod.moveTo(pos.getX() + 0.5, ground + 90, pos.getZ() + 0.5, random.nextFloat() * 360, 0);
             // every third pod, starting with the first, carries a nest
             pod.setCarriesHeart(data.podsLaunched % 3 == 0);
+            // from the third wave on, the final pod brings a titan
+            pod.setTitan(data.wave >= 2 && data.podsLaunched == podsThisWave(data) - 1);
             if (!level.addFreshEntity(pod)) return false;
             data.pods.add(pod.getUUID());
             data.podsLaunched++;
