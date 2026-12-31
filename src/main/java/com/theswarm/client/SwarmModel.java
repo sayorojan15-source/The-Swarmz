@@ -4,6 +4,7 @@ import com.theswarm.entity.Bulwark;
 import com.theswarm.entity.Colossus;
 import com.theswarm.entity.Skitterling;
 import com.theswarm.entity.Spitter;
+import com.theswarm.entity.Sunderwyrm;
 import com.theswarm.entity.SwarmMob;
 import java.util.HashMap;
 import java.util.IdentityHashMap;
@@ -116,6 +117,7 @@ public class SwarmModel<T extends Entity> extends HierarchicalModel<T> {
         }
         wings(age, amount, strike);
         nest(age, flinch);
+        if (entity instanceof Sunderwyrm wyrm) wyrm(wyrm, age, flinch);
         for (int i = 0; i < 2; i++) {
             ModelPart cannon = find("body/cannon_" + SIDES[i]);
             if (cannon != null) cannon.xRot += Mth.sin(age * 0.06F + i) * 0.04F - Math.max(0, strike) * 0.3F;
@@ -203,6 +205,78 @@ public class SwarmModel<T extends Entity> extends HierarchicalModel<T> {
             if (part == null) return;
             part.yRot += Mth.sin(wag - (i + 1) * 0.9F) * 0.3F;
             part.xRot += strike * 0.4F;
+        }
+    }
+
+    private static float ease(float t) {
+        t = Mth.clamp(t, 0, 1);
+        return t * t * (3 - 2 * t);
+    }
+
+    private void wyrm(Sunderwyrm wyrm, float age, float flinch) {
+        ModelPart base = find("seg0");
+        if (base == null) return;
+        ModelPart[] spine = {base, find("seg0/seg1"), find("seg0/seg1/seg2"), find("seg0/seg1/seg2/seg3"),
+                find("seg0/seg1/seg2/seg3/head")};
+        float t = wyrm.actionTime(age - wyrm.tickCount);
+        int action = wyrm.action();
+
+        float bend = 0;      // extra forward curl, shared along the spine
+        float sink = 0;      // pixels below ground
+        float twist = 0;
+        float spread = 0;    // how far the hooks flare open
+        float glow = 1;
+        if (action == Sunderwyrm.SLAM) {
+            // rear back, hang, crash down, haul itself up again
+            if (t < 14) bend = -0.22F * ease(t / 14);
+            else if (t < 19) bend = Mth.lerp((t - 14) / 5, -0.22F, 0.48F);
+            else bend = Mth.lerp(ease((t - 23) / 11), 0.48F, 0);
+            spread = t < 18 ? ease(t / 12) : 1 - ease((t - 18) / 6) * 1.6F;
+            if (t > 26) spread *= 1 - ease((t - 26) / 8);
+        } else if (action == Sunderwyrm.SPRAY) {
+            float charge = ease(t / 14) * (1 - ease((t - 34) / 10));
+            bend = -0.12F * charge + (t > 14 && t < 34 ? Mth.sin(t * 2.1F) * 0.03F : 0);
+            twist = Mth.sin((t - 14) * 0.3F) * 0.14F * charge;
+            spread = charge * 0.7F;
+            glow = 1 + charge * (0.5F + Mth.sin(t) * 0.15F);
+        } else if (action == Sunderwyrm.DIVE) {
+            bend = 0.3F * ease(t / 10);
+            sink = ease((t - 6) / 18) * 120;
+            twist = t * 0.05F;
+        } else if (action == Sunderwyrm.UNDER) {
+            sink = 120;
+        } else if (action == Sunderwyrm.ERUPT) {
+            sink = (1 - ease(t / 7)) * 120;
+            bend = t < 8 ? -0.2F : Mth.sin((t - 8) * 0.45F) * 0.14F * (1 - ease((t - 8) / 16));
+            spread = 1 - ease((t - 8) / 14);
+        }
+
+        base.y += sink;
+        for (int i = 0; i < spine.length; i++) {
+            ModelPart part = spine[i];
+            if (part == null) continue;
+            // a slow wave travels up the body
+            part.xRot += bend + Mth.sin(age * 0.07F - i * 0.8F) * 0.035F - flinch * 0.05F;
+            part.zRot += Mth.sin(age * 0.05F - i * 0.9F) * 0.05F;
+            part.yRot += twist;
+        }
+        ModelPart core = find("seg0/seg1/seg2/core");
+        if (core != null) {
+            core.xScale = glow;
+            core.yScale = glow;
+        }
+        String[] mounts = {"seg0/seg1/seg2/", "seg0/seg1/seg2/seg3/"};
+        for (int pair = 0; pair < 2; pair++) {
+            for (int i = 0; i < 2; i++) {
+                ModelPart hook = find(mounts[pair] + "hook" + (pair + 2) + "_" + SIDES[i]);
+                if (hook == null) continue;
+                float side = i == 0 ? 1 : -1;
+                float twitch = Mth.sin(age * 0.11F + pair * 2 + i) * 0.09F;
+                hook.zRot += (spread * 0.6F + twitch) * side;
+                hook.xRot -= spread * 0.7F;
+                ModelPart barb = child(hook, "barb" + (pair + 2) + "_" + SIDES[i]);
+                if (barb != null) barb.xRot += spread * -0.6F + twitch;
+            }
         }
     }
 

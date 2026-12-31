@@ -9,6 +9,7 @@ import com.theswarm.entity.Gloomwing;
 import com.theswarm.entity.Reaver;
 import com.theswarm.entity.Skitterling;
 import com.theswarm.entity.Spitter;
+import com.theswarm.entity.Sunderwyrm;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.MobCategory;
@@ -60,6 +61,11 @@ public final class Registry {
             () -> EntityType.Builder.of(Colossus::new, MobCategory.MONSTER).sized(3.2F, 5.2F).clientTrackingRange(12).build("colossus"));
     public static final DeferredItem<DeferredSpawnEggItem> COLOSSUS_EGG = ITEMS.register("colossus_spawn_egg",
             () -> new DeferredSpawnEggItem(COLOSSUS, 0x1A060C, 0xAAFF3C, new Item.Properties()));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<Sunderwyrm>> SUNDERWYRM = ENTITIES.register("sunderwyrm",
+            () -> EntityType.Builder.of(Sunderwyrm::new, MobCategory.MONSTER).sized(3.0F, 6.0F).clientTrackingRange(12).build("sunderwyrm"));
+    public static final DeferredItem<DeferredSpawnEggItem> SUNDERWYRM_EGG = ITEMS.register("sunderwyrm_spawn_egg",
+            () -> new DeferredSpawnEggItem(SUNDERWYRM, 0x2A0E16, 0x8E6064, new Item.Properties()));
 
     public static final DeferredItem<DeferredSpawnEggItem> SPITTER_EGG = ITEMS.register("spitter_spawn_egg",
             () -> new DeferredSpawnEggItem(SPITTER, 0x8E6064, 0xAAFF3C, new Item.Properties()));

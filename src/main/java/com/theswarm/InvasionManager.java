@@ -1,6 +1,7 @@
 package com.theswarm;
 
 import com.theswarm.entity.DropPod;
+import com.theswarm.entity.Sunderwyrm;
 import java.util.List;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -108,10 +109,23 @@ public final class InvasionManager {
             if (!level.addFreshEntity(pod)) return false;
             data.pods.add(pod.getUUID());
             data.podsLaunched++;
+            // from the fourth wave, a Sunderwyrm also tunnels in with the last pod
+            if (data.wave >= 3 && data.podsLaunched == podsThisWave(data)) summonWyrm(level, pos.getX() + 8, pos.getZ() + 8);
             data.setDirty();
             return true;
         }
         return false;
+    }
+
+    public static boolean summonWyrm(ServerLevel level, int x, int z) {
+        if (!level.isPositionEntityTicking(new BlockPos(x, 0, z))) return false;
+        Sunderwyrm wyrm = Registry.SUNDERWYRM.get().create(level);
+        if (wyrm == null) return false;
+        wyrm.moveTo(x + 0.5, level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z), z + 0.5, 0, 0);
+        wyrm.arrive();
+        if (!level.addFreshEntity(wyrm)) return false;
+        announce(level, "The ground is moving... a SUNDERWYRM is tunneling in!", SoundEvents.ENDER_DRAGON_GROWL);
+        return true;
     }
 
     public static void startOmen(ServerLevel level, InvasionData data) {

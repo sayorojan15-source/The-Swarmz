@@ -4,6 +4,7 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.theswarm.TheSwarm;
 import com.theswarm.entity.DropPod;
+import com.theswarm.entity.Sunderwyrm;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -53,6 +54,18 @@ public final class SwarmRenderers {
         @Override
         public RenderType renderType() {
             return type;
+        }
+    }
+
+    /** Hidden entirely while tunneling. */
+    public static class Wyrm extends Creature<Sunderwyrm> {
+        public Wyrm(EntityRendererProvider.Context context) {
+            super(context, "sunderwyrm", 2.2F);
+        }
+
+        @Override
+        public void render(Sunderwyrm wyrm, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+            if (wyrm.action() != Sunderwyrm.UNDER) super.render(wyrm, yaw, partial, pose, buffers, light);
         }
     }
 

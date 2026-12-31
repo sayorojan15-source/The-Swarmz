@@ -25,6 +25,7 @@ public final class ClientSetup {
         event.registerLayerDefinition(SwarmRenderers.layer("brood_ship"), Geometry::brood_ship);
         event.registerLayerDefinition(SwarmRenderers.layer("gloomwing"), Geometry::gloomwing);
         event.registerLayerDefinition(SwarmRenderers.layer("colossus"), Geometry::colossus);
+        event.registerLayerDefinition(SwarmRenderers.layer("sunderwyrm"), Geometry::sunderwyrm);
         event.registerLayerDefinition(SwarmRenderers.layer("hive_ship"), Geometry::hive_ship);
     }
 
@@ -37,6 +38,7 @@ public final class ClientSetup {
         event.registerEntityRenderer(Registry.SPITTER.get(), c -> new SwarmRenderers.Creature<>(c, "spitter", 0.7F));
         event.registerEntityRenderer(Registry.BULWARK.get(), c -> new SwarmRenderers.Creature<>(c, "bulwark", 1.4F));
         event.registerEntityRenderer(Registry.ACID_GLOB.get(), ThrownItemRenderer::new);
+        event.registerEntityRenderer(Registry.SUNDERWYRM.get(), SwarmRenderers.Wyrm::new);
         event.registerEntityRenderer(Registry.COLOSSUS.get(), c -> new SwarmRenderers.Creature<>(c, "colossus", 2.4F));
         event.registerEntityRenderer(Registry.GLOOMWING.get(), c -> new SwarmRenderers.Creature<>(c, "gloomwing", 0.5F));
     }

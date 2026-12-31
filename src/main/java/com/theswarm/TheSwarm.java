@@ -7,6 +7,7 @@ import com.theswarm.entity.Gloomwing;
 import com.theswarm.entity.Reaver;
 import com.theswarm.entity.Skitterling;
 import com.theswarm.entity.Spitter;
+import com.theswarm.entity.Sunderwyrm;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.fml.ModContainer;
@@ -43,6 +44,7 @@ public class TheSwarm {
         event.put(Registry.BULWARK.get(), Bulwark.attributes().build());
         event.put(Registry.GLOOMWING.get(), Gloomwing.attributes().build());
         event.put(Registry.COLOSSUS.get(), Colossus.attributes().build());
+        event.put(Registry.SUNDERWYRM.get(), Sunderwyrm.attributes().build());
     }
 
     private void creativeTab(BuildCreativeModeTabContentsEvent event) {
@@ -53,6 +55,7 @@ public class TheSwarm {
             event.accept(Registry.BULWARK_EGG.get());
             event.accept(Registry.GLOOMWING_EGG.get());
             event.accept(Registry.COLOSSUS_EGG.get());
+            event.accept(Registry.SUNDERWYRM_EGG.get());
             event.accept(Registry.BROODHEART_EGG.get());
         } else if (event.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) {
             event.accept(Registry.HIVE_FLESH_ITEM.get());
