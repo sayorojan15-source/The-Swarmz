@@ -27,10 +27,6 @@ public class Spitter extends SwarmMob implements RangedAttackMob {
     }
 
     @Override
-    protected void addStrollGoal() {
-        goalSelector.addGoal(6, new WaterAvoidingRandomStrollGoal(this, 0.9));
-    }
-
     protected void addAttackGoal() {
         goalSelector.addGoal(3, new RangedAttackGoal(this, 1.0, 40, 16.0F));
     }
