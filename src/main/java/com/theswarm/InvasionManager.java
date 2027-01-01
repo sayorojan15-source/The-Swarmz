@@ -30,10 +30,11 @@ public final class InvasionManager {
         if (level.getGameTime() % 20 != 0 || level.getDifficulty() == Difficulty.PEACEFUL || level.players().isEmpty()) return;
         InvasionData data = InvasionData.get(level);
         long now = level.getGameTime();
+        ScoutManager.tick(level, data, now);
         switch (data.phase) {
             case InvasionData.CALM -> {
                 if (data.nextTime < 0) {
-                    int min = SwarmConfig.FIRST_DAY_MIN.get();
+                    int min = Math.max(6, SwarmConfig.FIRST_DAY_MIN.get());
                     int max = Math.max(min, SwarmConfig.FIRST_DAY_MAX.get());
                     data.nextTime = min * 24000L + (long) (level.random.nextDouble() * ((max - min) * 24000L + 1));
                     data.setDirty();
@@ -97,7 +98,13 @@ public final class InvasionManager {
         for (int attempt = 0; attempt < 8; attempt++) {
             double angle = random.nextDouble() * Math.PI * 2;
             double dist = 32 + random.nextDouble() * 40;
-            BlockPos pos = BlockPos.containing(player.getX() + Math.cos(angle) * dist, 0, player.getZ() + Math.sin(angle) * dist);
+            double cx = player.getX();
+            double cz = player.getZ();
+            if (data.base != null && data.podsLaunched % 2 == 1 && attempt < 4) {
+                cx = data.base.getX();
+                cz = data.base.getZ();
+            }
+            BlockPos pos = BlockPos.containing(cx + Math.cos(angle) * dist, 0, cz + Math.sin(angle) * dist);
             if (!level.isPositionEntityTicking(pos)) continue;
             int ground = level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, pos.getX(), pos.getZ());
             DropPod pod = Registry.DROP_POD.get().create(level);

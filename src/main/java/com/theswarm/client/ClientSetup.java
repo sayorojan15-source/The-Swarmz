@@ -28,6 +28,11 @@ public final class ClientSetup {
         event.registerLayerDefinition(SwarmRenderers.layer("sunderwyrm"), Geometry::sunderwyrm);
         event.registerLayerDefinition(SwarmRenderers.layer("mawlock"), Geometry::mawlock);
         event.registerLayerDefinition(SwarmRenderers.layer("hive_ship"), Geometry::hive_ship);
+        event.registerLayerDefinition(SwarmRenderers.layer("infiltrator"), Geometry::infiltrator);
+        event.registerLayerDefinition(SwarmRenderers.layer("veilstalker"), Geometry::veilstalker);
+        event.registerLayerDefinition(SwarmRenderers.layer("hybrid_villager"), Geometry::hybrid_villager);
+        event.registerLayerDefinition(SwarmRenderers.layer("hybrid_pillager"), Geometry::hybrid_pillager);
+        event.registerLayerDefinition(SwarmRenderers.layer("meteor"), Geometry::meteor);
     }
 
     @SubscribeEvent
@@ -42,6 +47,10 @@ public final class ClientSetup {
         event.registerEntityRenderer(Registry.MAWLOCK.get(), SwarmRenderers.Titan::new);
         event.registerEntityRenderer(Registry.SUNDERWYRM.get(), SwarmRenderers.Wyrm::new);
         event.registerEntityRenderer(Registry.COLOSSUS.get(), c -> new SwarmRenderers.Creature<>(c, "colossus", 2.4F));
+        event.registerEntityRenderer(Registry.INFILTRATOR.get(), c -> new SwarmRenderers.Creature<>(c, "infiltrator", 0.5F));
+        event.registerEntityRenderer(Registry.VEILSTALKER.get(), SwarmRenderers.Cloaked::new);
+        event.registerEntityRenderer(Registry.HYBRID_VILLAGER.get(), c -> new SwarmRenderers.Creature<>(c, "hybrid_villager", 0.5F));
+        event.registerEntityRenderer(Registry.HYBRID_PILLAGER.get(), c -> new SwarmRenderers.Creature<>(c, "hybrid_pillager", 0.5F));
         event.registerEntityRenderer(Registry.GLOOMWING.get(), c -> new SwarmRenderers.Creature<>(c, "gloomwing", 0.5F));
     }
 }

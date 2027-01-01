@@ -21,6 +21,14 @@ import net.minecraft.world.entity.LivingEntity;
 public class SwarmModel<T extends Entity> extends HierarchicalModel<T> {
     private static final String[] SIDES = {"left", "right"};
     private final ModelPart root;
+    /** Colour multiplied over the whole model; white leaves it unchanged. */
+    public int tint = -1;
+
+    @Override
+    public void renderToBuffer(com.mojang.blaze3d.vertex.PoseStack pose, com.mojang.blaze3d.vertex.VertexConsumer buffer,
+            int light, int overlay, int color) {
+        super.renderToBuffer(pose, buffer, light, overlay, tint == -1 ? color : tint);
+    }
 
     private final List<ModelPart> allParts;
     // lookups are remembered so a missing part is only searched for once

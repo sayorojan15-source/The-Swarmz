@@ -19,5 +19,13 @@
   "entity.theswarm.acid_glob": "Acid Glob",
   "item.theswarm.spitter_spawn_egg": "Spitter Spawn Egg",
   "item.theswarm.bulwark_spawn_egg": "Bulwark Spawn Egg",
-  "item.theswarm.broodheart_spawn_egg": "Broodheart Spawn Egg"
+  "item.theswarm.broodheart_spawn_egg": "Broodheart Spawn Egg",
+  "entity.theswarm.infiltrator": "Infiltrator",
+  "item.theswarm.infiltrator_spawn_egg": "Infiltrator Spawn Egg",
+  "entity.theswarm.veilstalker": "Veilstalker",
+  "item.theswarm.veilstalker_spawn_egg": "Veilstalker Spawn Egg",
+  "entity.theswarm.hybrid_villager": "Brood Hybrid",
+  "item.theswarm.hybrid_villager_spawn_egg": "Brood Hybrid Spawn Egg",
+  "entity.theswarm.hybrid_pillager": "Brood Marauder",
+  "item.theswarm.hybrid_pillager_spawn_egg": "Brood Marauder Spawn Egg"
 }

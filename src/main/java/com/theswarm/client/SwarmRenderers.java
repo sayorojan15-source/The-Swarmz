@@ -6,6 +6,7 @@ import com.theswarm.TheSwarm;
 import com.theswarm.entity.DropPod;
 import com.theswarm.entity.Mawlock;
 import com.theswarm.entity.Sunderwyrm;
+import com.theswarm.entity.Veilstalker;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.EntityRenderer;
@@ -58,6 +59,50 @@ public final class SwarmRenderers {
         }
     }
 
+    /** While cloaked only a faint shimmer and the eyes can be seen. */
+    public static class Cloaked extends MobRenderer<Veilstalker, SwarmModel<Veilstalker>> {
+        private static final int SHIMMER = 0x2CC8E0FF;
+
+        public Cloaked(EntityRendererProvider.Context context) {
+            super(context, new SwarmModel<>(context.bakeLayer(layer("veilstalker"))), 0.6F);
+            RenderType eyes = RenderType.eyes(texture("veilstalker_glow"));
+            addLayer(new EyesLayer<Veilstalker, SwarmModel<Veilstalker>>(this) {
+                @Override
+                public RenderType renderType() {
+                    return eyes;
+                }
+
+                @Override
+                public void render(PoseStack pose, MultiBufferSource buffers, int light, Veilstalker mob, float swing,
+                        float amount, float partial, float age, float headYaw, float headPitch) {
+                    // the eyes stay solid however faint the body is
+                    int tint = getParentModel().tint;
+                    getParentModel().tint = -1;
+                    super.render(pose, buffers, light, mob, swing, amount, partial, age, headYaw, headPitch);
+                    getParentModel().tint = tint;
+                }
+            });
+        }
+
+        @Override
+        public void render(Veilstalker mob, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+            model.tint = mob.isCloaked() ? SHIMMER : -1;
+            shadowRadius = mob.isCloaked() ? 0 : 0.6F;
+            super.render(mob, yaw, partial, pose, buffers, light);
+        }
+
+        @Override
+        protected RenderType getRenderType(Veilstalker mob, boolean visible, boolean translucent, boolean glowing) {
+            return mob.isCloaked() ? RenderType.entityTranslucent(getTextureLocation(mob))
+                    : super.getRenderType(mob, visible, translucent, glowing);
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(Veilstalker mob) {
+            return texture("veilstalker");
+        }
+    }
+
     public static class Titan extends MobRenderer<Mawlock, MawlockModel> {
         public Titan(EntityRendererProvider.Context context) {
             super(context, new MawlockModel(context.bakeLayer(layer("mawlock"))), 3.2F);
@@ -96,13 +141,18 @@ public final class SwarmRenderers {
     public static class Pod extends EntityRenderer<DropPod> {
         private final SwarmModel<DropPod> model;
 
+        private final SwarmModel<DropPod> meteor;
+
         public Pod(EntityRendererProvider.Context context) {
             super(context);
+            this.meteor = new SwarmModel<>(context.bakeLayer(layer("meteor")));
             this.model = new SwarmModel<>(context.bakeLayer(layer("drop_pod")));
         }
 
         @Override
         public void render(DropPod pod, float yaw, float partial, PoseStack pose, MultiBufferSource buffers, int light) {
+            String kind = pod.isAsteroid() ? "meteor" : "drop_pod";
+            SwarmModel<DropPod> model = pod.isAsteroid() ? meteor : this.model;
             pose.pushPose();
             pose.translate(0, 1.5, 0);
             pose.mulPose(Axis.YP.rotationDegrees((pod.tickCount + partial) * 9));
@@ -110,8 +160,8 @@ public final class SwarmRenderers {
             pose.scale(-size, -size, size);
             pose.translate(0, -0.75, 0);
             model.setupAnim(pod, 0, 0, pod.tickCount + partial, 0, 0);
-            model.renderToBuffer(pose, buffers.getBuffer(model.renderType(texture("drop_pod"))), light, OverlayTexture.NO_OVERLAY);
-            model.renderToBuffer(pose, buffers.getBuffer(RenderType.eyes(texture("drop_pod_glow"))), light, OverlayTexture.NO_OVERLAY);
+            model.renderToBuffer(pose, buffers.getBuffer(model.renderType(texture(kind))), light, OverlayTexture.NO_OVERLAY);
+            model.renderToBuffer(pose, buffers.getBuffer(RenderType.eyes(texture(kind + "_glow"))), light, OverlayTexture.NO_OVERLAY);
             pose.popPose();
             super.render(pod, yaw, partial, pose, buffers, light);
         }

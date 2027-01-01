@@ -1,8 +1,13 @@
 package com.theswarm;
 
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
+import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.HolderLookup;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
@@ -22,6 +27,22 @@ public class InvasionData extends SavedData {
     public final Set<UUID> pods = new HashSet<>();
     public final Set<UUID> hearts = new HashSet<>();
 
+    // the advance scouts
+    public boolean scoutsSent;
+    public boolean cultAwake;
+    public boolean infiltratorAway;
+    public UUID infiltrator;
+    public UUID stalker;
+    public BlockPos village;
+    public BlockPos base;
+    public long villageArrival;
+    public long cultStart;
+    public int converted;
+    public int baseVisits;
+    public int stalkerMissing;
+    public final Map<Long, Integer> visits = new HashMap<>();
+    public final List<BlockPos> weakPoints = new ArrayList<>();
+
     public static InvasionData get(ServerLevel level) {
         return level.getServer().overworld().getDataStorage()
                 .computeIfAbsent(new SavedData.Factory<>(InvasionData::new, InvasionData::load, null), "theswarm_invasion");
@@ -35,6 +56,21 @@ public class InvasionData extends SavedData {
         d.nextTime = tag.getLong("nextTime");
         for (Tag t : tag.getList("pods", Tag.TAG_INT_ARRAY)) d.pods.add(NbtUtils.loadUUID(t));
         for (Tag t : tag.getList("hearts", Tag.TAG_INT_ARRAY)) d.hearts.add(NbtUtils.loadUUID(t));
+        d.scoutsSent = tag.getBoolean("scoutsSent");
+        d.cultAwake = tag.getBoolean("cultAwake");
+        d.infiltratorAway = tag.getBoolean("infiltratorAway");
+        if (tag.hasUUID("infiltrator")) d.infiltrator = tag.getUUID("infiltrator");
+        if (tag.hasUUID("stalker")) d.stalker = tag.getUUID("stalker");
+        if (tag.contains("village")) d.village = BlockPos.of(tag.getLong("village"));
+        if (tag.contains("base")) d.base = BlockPos.of(tag.getLong("base"));
+        d.villageArrival = tag.getLong("villageArrival");
+        d.cultStart = tag.getLong("cultStart");
+        d.converted = tag.getInt("converted");
+        d.baseVisits = tag.getInt("baseVisits");
+        long[] cells = tag.getLongArray("visitCells");
+        int[] counts = tag.getIntArray("visitCounts");
+        for (int i = 0; i < Math.min(cells.length, counts.length); i++) d.visits.put(cells[i], counts[i]);
+        for (long point : tag.getLongArray("weakPoints")) d.weakPoints.add(BlockPos.of(point));
         return d;
     }
 
@@ -50,6 +86,20 @@ public class InvasionData extends SavedData {
         ListTag h = new ListTag();
         hearts.forEach(u -> h.add(NbtUtils.createUUID(u)));
         tag.put("hearts", h);
+        tag.putBoolean("scoutsSent", scoutsSent);
+        tag.putBoolean("cultAwake", cultAwake);
+        tag.putBoolean("infiltratorAway", infiltratorAway);
+        if (infiltrator != null) tag.putUUID("infiltrator", infiltrator);
+        if (stalker != null) tag.putUUID("stalker", stalker);
+        if (village != null) tag.putLong("village", village.asLong());
+        if (base != null) tag.putLong("base", base.asLong());
+        tag.putLong("villageArrival", villageArrival);
+        tag.putLong("cultStart", cultStart);
+        tag.putInt("converted", converted);
+        tag.putInt("baseVisits", baseVisits);
+        tag.putLongArray("visitCells", visits.keySet().stream().mapToLong(Long::longValue).toArray());
+        tag.putIntArray("visitCounts", visits.values().stream().mapToInt(Integer::intValue).toArray());
+        tag.putLongArray("weakPoints", weakPoints.stream().mapToLong(BlockPos::asLong).toArray());
         return tag;
     }
 }

@@ -30,6 +30,7 @@ public abstract class SwarmMob extends Monster {
         goalSelector.addGoal(0, new FloatGoal(this));
         goalSelector.addGoal(2, new MarchOnPreyGoal(this));
         addAttackGoal();
+        goalSelector.addGoal(1, new BreachGoal(this));
         addStrollGoal();
         goalSelector.addGoal(7, new LookAtPlayerGoal(this, Player.class, 8.0F));
         goalSelector.addGoal(8, new RandomLookAroundGoal(this));
@@ -77,7 +78,7 @@ public abstract class SwarmMob extends Monster {
 
     @Override
     public boolean canAttack(LivingEntity target) {
-        return !(target instanceof SwarmMob) && !(target instanceof Broodheart) && !(target instanceof ArmorStand)
+        return !(target instanceof SwarmMob) && !com.theswarm.ScoutManager.isHybrid(target) && !(target instanceof Broodheart) && !(target instanceof ArmorStand)
                 && super.canAttack(target);
     }
 

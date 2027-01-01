@@ -33,6 +33,20 @@ public final class SwarmCommands {
                     say(c.getSource(), "Invasion stopped.");
                     return 1;
                 }))
+                .then(Commands.literal("scouts").executes(c -> {
+                    ServerLevel level = c.getSource().getServer().overworld();
+                    InvasionData data = InvasionData.get(level);
+                    data.cultAwake = false;
+                    if (!ScoutManager.launchAsteroid(level, data)) return 0;
+                    say(c.getSource(), "Asteroid inbound.");
+                    return 1;
+                }))
+                .then(Commands.literal("cult").executes(c -> {
+                    ServerLevel level = c.getSource().getServer().overworld();
+                    ScoutManager.wakeCult(level, InvasionData.get(level));
+                    say(c.getSource(), "The brood is awake.");
+                    return 1;
+                }))
                 .then(Commands.literal("titan").executes(c -> {
                     ServerLevel level = c.getSource().getLevel();
                     Vec3 at = c.getSource().getPosition();
@@ -65,7 +79,9 @@ public final class SwarmCommands {
                     InvasionData d = InvasionData.get(c.getSource().getServer().overworld());
                     String[] names = {"calm", "omen", "invasion", "reprieve"};
                     say(c.getSource(), "Phase: " + names[d.phase] + ", wave " + (d.wave + 1) + ", pods "
-                            + d.podsLaunched + "/" + InvasionManager.podsThisWave(d) + ", Broodhearts alive: " + d.hearts.size());
+                            + d.podsLaunched + "/" + InvasionManager.podsThisWave(d) + ", Broodhearts alive: " + d.hearts.size()
+                            + ", brood hybrids: " + d.converted + (d.cultAwake ? " (awake)" : "")
+                            + ", weak points found: " + d.weakPoints.size());
                     return 1;
                 })));
     }

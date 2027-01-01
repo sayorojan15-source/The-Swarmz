@@ -3,7 +3,10 @@ package com.theswarm;
 import com.theswarm.entity.Broodheart;
 import com.theswarm.entity.Bulwark;
 import com.theswarm.entity.Colossus;
+import com.theswarm.entity.GenestealerHybrid;
 import com.theswarm.entity.Gloomwing;
+import com.theswarm.entity.Infiltrator;
+import com.theswarm.entity.Veilstalker;
 import com.theswarm.entity.Mawlock;
 import com.theswarm.entity.Reaver;
 import com.theswarm.entity.Skitterling;
@@ -35,6 +38,7 @@ public class TheSwarm {
         NeoForge.EVENT_BUS.addListener(InvasionManager::onLogin);
         NeoForge.EVENT_BUS.addListener(InvasionManager::onDimensionChange);
         NeoForge.EVENT_BUS.addListener(SwarmCommands::register);
+        NeoForge.EVENT_BUS.addListener(ScoutManager::onEntityTick);
     }
 
     private void attributes(EntityAttributeCreationEvent event) {
@@ -47,6 +51,10 @@ public class TheSwarm {
         event.put(Registry.COLOSSUS.get(), Colossus.attributes().build());
         event.put(Registry.MAWLOCK.get(), Mawlock.attributes().build());
         event.put(Registry.SUNDERWYRM.get(), Sunderwyrm.attributes().build());
+        event.put(Registry.INFILTRATOR.get(), Infiltrator.attributes().build());
+        event.put(Registry.VEILSTALKER.get(), Veilstalker.attributes().build());
+        event.put(Registry.HYBRID_VILLAGER.get(), GenestealerHybrid.attributes().build());
+        event.put(Registry.HYBRID_PILLAGER.get(), GenestealerHybrid.attributes().build());
     }
 
     private void creativeTab(BuildCreativeModeTabContentsEvent event) {
@@ -60,6 +68,10 @@ public class TheSwarm {
             event.accept(Registry.MAWLOCK_EGG.get());
             event.accept(Registry.SUNDERWYRM_EGG.get());
             event.accept(Registry.BROODHEART_EGG.get());
+            event.accept(Registry.INFILTRATOR_EGG.get());
+            event.accept(Registry.VEILSTALKER_EGG.get());
+            event.accept(Registry.HYBRID_VILLAGER_EGG.get());
+            event.accept(Registry.HYBRID_PILLAGER_EGG.get());
         } else if (event.getTabKey() == CreativeModeTabs.NATURAL_BLOCKS) {
             event.accept(Registry.HIVE_FLESH_ITEM.get());
         }

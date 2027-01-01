@@ -5,7 +5,10 @@ import com.theswarm.entity.Broodheart;
 import com.theswarm.entity.Bulwark;
 import com.theswarm.entity.Colossus;
 import com.theswarm.entity.DropPod;
+import com.theswarm.entity.GenestealerHybrid;
 import com.theswarm.entity.Gloomwing;
+import com.theswarm.entity.Infiltrator;
+import com.theswarm.entity.Veilstalker;
 import com.theswarm.entity.Mawlock;
 import com.theswarm.entity.Reaver;
 import com.theswarm.entity.Skitterling;
@@ -83,4 +86,24 @@ public final class Registry {
             () -> new DeferredSpawnEggItem(REAVER, 0x421622, 0xD6C8A4, new Item.Properties()));
     public static final DeferredItem<DeferredSpawnEggItem> BROODHEART_EGG = ITEMS.register("broodheart_spawn_egg",
             () -> new DeferredSpawnEggItem(BROODHEART, 0x7A3442, 0xAAFF3C, new Item.Properties()));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<Infiltrator>> INFILTRATOR = ENTITIES.register("infiltrator",
+            () -> EntityType.Builder.<Infiltrator>of(Infiltrator::new, MobCategory.MONSTER).sized(0.9F, 1.7F).clientTrackingRange(10).build("infiltrator"));
+    public static final DeferredItem<DeferredSpawnEggItem> INFILTRATOR_EGG = ITEMS.register("infiltrator_spawn_egg",
+            () -> new DeferredSpawnEggItem(INFILTRATOR, 0x421622, 0xA47E96, new Item.Properties()));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<Veilstalker>> VEILSTALKER = ENTITIES.register("veilstalker",
+            () -> EntityType.Builder.<Veilstalker>of(Veilstalker::new, MobCategory.MONSTER).sized(0.9F, 2.6F).clientTrackingRange(12).build("veilstalker"));
+    public static final DeferredItem<DeferredSpawnEggItem> VEILSTALKER_EGG = ITEMS.register("veilstalker_spawn_egg",
+            () -> new DeferredSpawnEggItem(VEILSTALKER, 0x2A0E16, 0xAAFF3C, new Item.Properties()));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<GenestealerHybrid>> HYBRID_VILLAGER = ENTITIES.register("hybrid_villager",
+            () -> EntityType.Builder.<GenestealerHybrid>of(GenestealerHybrid::new, MobCategory.MONSTER).sized(0.6F, 1.95F).clientTrackingRange(8).build("hybrid_villager"));
+    public static final DeferredItem<DeferredSpawnEggItem> HYBRID_VILLAGER_EGG = ITEMS.register("hybrid_villager_spawn_egg",
+            () -> new DeferredSpawnEggItem(HYBRID_VILLAGER, 0x684832, 0xA47E96, new Item.Properties()));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<GenestealerHybrid>> HYBRID_PILLAGER = ENTITIES.register("hybrid_pillager",
+            () -> EntityType.Builder.<GenestealerHybrid>of(GenestealerHybrid::new, MobCategory.MONSTER).sized(0.6F, 1.95F).clientTrackingRange(8).build("hybrid_pillager"));
+    public static final DeferredItem<DeferredSpawnEggItem> HYBRID_PILLAGER_EGG = ITEMS.register("hybrid_pillager_spawn_egg",
+            () -> new DeferredSpawnEggItem(HYBRID_PILLAGER, 0x484C54, 0xA47E96, new Item.Properties()));
 }
