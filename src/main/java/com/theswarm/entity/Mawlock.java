@@ -1,6 +1,8 @@
 package com.theswarm.entity;
 
+import com.theswarm.SwarmConfig;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
@@ -12,6 +14,7 @@ import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.BlockTags;
 import net.minecraft.util.Mth;
 import net.minecraft.world.BossEvent;
 import net.minecraft.world.damagesource.DamageSource;
@@ -23,14 +26,19 @@ import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.ai.goal.FloatGoal;
 import net.minecraft.world.entity.monster.Monster;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.level.GameRules;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 /** Six-legged ground titan with scythe forelimbs, a vertical maw and a bladed tail. */
 public class Mawlock extends SwarmMob {
     public static final int IDLE = 0, CLAW_LEFT = 1, CLAW_RIGHT = 2, BITE = 3, TAIL = 4, STOMP = 5;
     private static final int DEATH_TICKS = 100;
+    public static final float RENDER_SCALE = 1.3F;
+    // x and z of each foot in model pixels: front, middle, rear; left then right
+    private static final float[][] FEET = {{29, -56}, {-29, -56}, {45, 7}, {-45, 7}, {31, 45}, {-31, 45}};
     private static final EntityDataAccessor<Integer> ACTION =
             SynchedEntityData.defineId(Mawlock.class, EntityDataSerializers.INT);
 
@@ -42,6 +50,8 @@ public class Mawlock extends SwarmMob {
     private boolean leftClaw;
     private float stepDistance;
     private boolean leftStep;
+    private final float[] footNow = new float[6];
+    private final float[] footBefore = new float[6];
 
     public Mawlock(EntityType<? extends Mawlock> type, Level level) {
         super(type, level);
@@ -96,6 +106,7 @@ public class Mawlock extends SwarmMob {
     public void aiStep() {
         super.aiStep();
         actionTicks++;
+        if (level().isClientSide) feelForGround();
         if (!(level() instanceof ServerLevel level) || !isAlive()) return;
         bar.setProgress(getHealth() / getMaxHealth());
         footsteps(level);
@@ -137,6 +148,54 @@ public class Mawlock extends SwarmMob {
                 if (actionTicks >= 34) finish();
             }
             default -> finish();
+        }
+    }
+
+    /** Client side: finds the height of the ground under each foot, relative to the body. */
+    private void feelForGround() {
+        float yaw = (180 - yBodyRot) * Mth.DEG_TO_RAD;
+        float sin = Mth.sin(yaw);
+        float cos = Mth.cos(yaw);
+        for (int i = 0; i < 6; i++) {
+            double x = -FEET[i][0] * RENDER_SCALE / 16;
+            double z = FEET[i][1] * RENDER_SCALE / 16;
+            float wanted = groundOffset(getX() + x * cos + z * sin, getZ() - x * sin + z * cos);
+            footBefore[i] = footNow[i];
+            footNow[i] += (wanted - footNow[i]) * 0.3F;
+        }
+    }
+
+    private float groundOffset(double x, double z) {
+        BlockPos.MutableBlockPos pos = new BlockPos.MutableBlockPos();
+        int top = Mth.floor(getY() + 2);
+        for (int y = top; y >= top - 6; y--) {
+            pos.set(Mth.floor(x), y, Mth.floor(z));
+            VoxelShape shape = level().getBlockState(pos).getCollisionShape(level(), pos);
+            if (!shape.isEmpty()) {
+                return (float) Mth.clamp(y + shape.max(Direction.Axis.Y) - getY(), -2.5, 2.0);
+            }
+        }
+        return -2.5F;
+    }
+
+    /** How far above (or below) the body's own footing this foot should stand, in blocks. */
+    public float footOffset(int foot, float partialTick) {
+        return Mth.lerp(partialTick, footBefore[foot], footNow[foot]);
+    }
+
+    /** Crushes foliage the titan wades through. */
+    private void trample(ServerLevel level) {
+        if (!SwarmConfig.BULWARK_BREAKS_BLOCKS.get() || !level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) return;
+        AABB box = getBoundingBox().inflate(1.5, 0, 1.5);
+        int floor = Mth.floor(box.minY);
+        for (BlockPos pos : BlockPos.betweenClosed(Mth.floor(box.minX), floor, Mth.floor(box.minZ),
+                Mth.floor(box.maxX), floor + 4, Mth.floor(box.maxZ))) {
+            BlockState state = level.getBlockState(pos);
+            if (state.isAir() || !state.getFluidState().isEmpty()) continue;
+            if (state.is(BlockTags.LEAVES) || state.is(BlockTags.FLOWERS) || state.is(BlockTags.CROPS)
+                    || state.is(BlockTags.SAPLINGS) || state.canBeReplaced()) {
+                level.destroyBlock(pos.immutable(), false, this);
+            }
         }
     }
 
@@ -217,6 +276,7 @@ public class Mawlock extends SwarmMob {
         stepDistance += (float) Math.sqrt(dx * dx + dz * dz);
         if (stepDistance < 1.6F || !onGround()) return;
         stepDistance = 0;
+        trample(level);
         leftStep = !leftStep;
         Vec3 ahead = Vec3.directionFromRotation(0, yBodyRot);
         for (int i = -1; i <= 1; i++) {

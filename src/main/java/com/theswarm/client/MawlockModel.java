@@ -5,11 +5,19 @@ import java.util.List;
 import net.minecraft.client.model.HierarchicalModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.util.Mth;
+import org.joml.Matrix3f;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /** Hand-animated six-legged rig. Left is +x, forward is -z, and y points down. */
 public class MawlockModel extends HierarchicalModel<Mawlock> {
     private static final String[] SIDES = {"left", "right"};
     private static final String[] PAIRS = {"front", "mid", "rear"};
+    // where each foot sits relative to its hip in the rest pose, [pair][side]
+    private static final float[][][] FOOT = {
+            {{21, 58, -40}, {-21, 58, -40}},
+            {{37, 57, 5}, {-37, 57, 5}},
+            {{24, 57, 26}, {-24, 57, 26}}};
 
     private final ModelPart root;
     private final List<ModelPart> all;
@@ -89,6 +97,7 @@ public class MawlockModel extends HierarchicalModel<Mawlock> {
         float partial = age - mob.tickCount;
         amount = Math.min(1, amount);
 
+        plant(mob, partial);
         idle(age, 1 - amount);
         walk(swing, amount, mob.isSprinting());
         float turn = Math.min(1, Math.abs(Mth.wrapDegrees(mob.yBodyRot - mob.yBodyRotO)) / 3.0F);
@@ -107,6 +116,69 @@ public class MawlockModel extends HierarchicalModel<Mawlock> {
             default -> { }
         }
         if (mob.deathTime > 0) death(mob.deathTime + partial);
+    }
+
+    /** Moves the body and bends every leg so that each foot rests on the ground below it. */
+    private void plant(Mawlock mob, float partial) {
+        // let go of the ground as the legs give way in death
+        float weight = mob.deathTime > 0 ? 1 - Mth.clamp((mob.deathTime + partial) / 30.0F, 0, 1) : 1;
+        float[][] up = new float[3][2];
+        float mean = 0;
+        for (int p = 0; p < 3; p++) {
+            for (int s = 0; s < 2; s++) {
+                up[p][s] = mob.footOffset(p * 2 + s, partial) * 16.0F / Mawlock.RENDER_SCALE * weight;
+                mean += up[p][s] / 6.0F;
+            }
+        }
+        float shift = mean * 0.6F;
+        body.y -= shift;
+        for (int p = 0; p < 3; p++) {
+            for (int s = 0; s < 2; s++) {
+                leg[p][s].y -= shift;
+                solve(femur[p][s], tibia[p][s], FOOT[p][s], up[p][s] - shift);
+            }
+        }
+    }
+
+    private static Matrix3f matrix(ModelPart part) {
+        return new Matrix3f().rotationZYX(part.zRot, part.yRot, part.xRot);
+    }
+
+    private static void rotate(ModelPart part, Matrix3f m) {
+        part.xRot = (float) Math.atan2(m.m12, m.m22);
+        part.yRot = (float) Math.asin(Mth.clamp(-m.m02, -1.0F, 1.0F));
+        part.zRot = (float) Math.atan2(m.m01, m.m00);
+    }
+
+    private static Matrix3f between(Vector3f from, Vector3f to) {
+        return new Matrix3f().rotation(new Quaternionf().rotationTo(from, to));
+    }
+
+    /** Two-bone inverse kinematics: raises the foot by the given number of pixels (negative reaches down). */
+    private static void solve(ModelPart thigh, ModelPart shin, float[] foot, float raise) {
+        if (Math.abs(raise) < 0.05F) return;
+        Matrix3f upper = matrix(thigh);
+        Matrix3f lower = matrix(shin);
+        // everything is measured from the hip
+        Vector3f knee = upper.transform(new Vector3f(shin.x, shin.y, shin.z));
+        Vector3f rest = new Vector3f(foot[0], foot[1], foot[2]);
+        Vector3f target = new Vector3f(rest).sub(0, raise, 0);
+        float a = knee.length();
+        float b = rest.distance(knee);
+        float reach = Mth.clamp(target.length(), Math.abs(a - b) + 1.0F, a + b - 0.5F);
+        Vector3f toward = target.normalize(new Vector3f());
+        float along = (a * a - b * b + reach * reach) / (2 * reach);
+        float out = Mth.sqrt(Math.max(0, a * a - along * along));
+        // the knee keeps bending the way it does at rest
+        Vector3f pole = new Vector3f(knee).sub(new Vector3f(toward).mul(knee.dot(toward))).normalize();
+        Vector3f newKnee = new Vector3f(toward).mul(along).add(pole.mul(out));
+        Vector3f newFoot = new Vector3f(toward).mul(reach);
+        Matrix3f swingUpper = between(knee, newKnee);
+        Matrix3f swingLower = between(new Vector3f(rest).sub(knee), newFoot.sub(newKnee));
+        Matrix3f newUpper = swingUpper.mul(upper, new Matrix3f());
+        Matrix3f lowerWorld = swingLower.mul(upper, new Matrix3f()).mul(lower);
+        rotate(thigh, newUpper);
+        rotate(shin, new Matrix3f(newUpper).transpose().mul(lowerWorld));
     }
 
     private void idle(float age, float calm) {
