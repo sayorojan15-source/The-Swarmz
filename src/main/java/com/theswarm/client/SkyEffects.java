@@ -96,6 +96,16 @@ public final class SkyEffects {
                 ARRIVAL[i] = Math.max(0, ARRIVAL[i] - 0.035F);
             }
         }
+        // pods fall only from ships that have finished warping in
+        int arrived = 0;
+        for (float ship : ARRIVAL) {
+            if (ship >= EXIT) arrived++;
+        }
+        if (mc.level.dimension() == Level.OVERWORLD) {
+            SkyPods.tick(mc, ships > 0 ? arrived : 0);
+        } else {
+            SkyPods.clear();
+        }
         float target = mc.level.dimension() == Level.OVERWORLD ? 1 - (float) ships / InvasionManager.MAX_SHIPS : 1;
         starsVisible += Mth.clamp(target - starsVisible, -0.004F, 0.004F);
     }
@@ -114,6 +124,7 @@ public final class SkyEffects {
         warpCooldown = 0;
         starsVisible = 1;
         SHIPS.clear();
+        SkyPods.clear();
     }
 
     @SubscribeEvent
@@ -134,6 +145,7 @@ public final class SkyEffects {
         float distance = Math.min(140, mc.options.getEffectiveRenderDistance() * 16 * 0.7F);
         PoseStack pose = event.getPoseStack();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
+        SkyPods.render(mc, pose, buffers, event.getPartialTick().getGameTimeDeltaPartialTick(false), distance);
         // one pass per model and texture keeps draw calls low however big the fleet is
         for (String model : MODELS) {
             SwarmModel<Entity> ship = SHIPS.computeIfAbsent(model,
@@ -232,7 +244,7 @@ public final class SkyEffects {
         }
     }
 
-    private static void beam(VertexConsumer out, Matrix4f matrix, Vector3f from, Vector3f to, float width,
+    static void beam(VertexConsumer out, Matrix4f matrix, Vector3f from, Vector3f to, float width,
                              int r, int g, int b, int a) {
         Vector3f side = new Vector3f(to).sub(from).cross(to);
         if (side.lengthSquared() < 1.0E-6F) return;
@@ -242,7 +254,7 @@ public final class SkyEffects {
     }
 
     /** Drawn with both windings so it cannot be culled. */
-    private static void quad(VertexConsumer out, Matrix4f matrix, Vector3f a, Vector3f b, Vector3f c, Vector3f d,
+    static void quad(VertexConsumer out, Matrix4f matrix, Vector3f a, Vector3f b, Vector3f c, Vector3f d,
                              int red, int green, int blue, int alpha) {
         for (Vector3f v : new Vector3f[]{a, b, c, d, d, c, b, a}) {
             out.addVertex(matrix, v.x, v.y, v.z).setColor(red, green, blue, alpha);
