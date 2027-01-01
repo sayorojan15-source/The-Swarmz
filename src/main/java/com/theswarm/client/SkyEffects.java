@@ -101,6 +101,9 @@ public final class SkyEffects {
         for (float ship : ARRIVAL) {
             if (ship >= EXIT) arrived++;
         }
+        for (int i = 0; i < ARRIVAL.length; i++) {
+            SkyHorrors.grow(i, ships > 0 && ARRIVAL[i] >= 1 && FLEET.get(i).model().equals("maw_ship"));
+        }
         if (mc.level.dimension() == Level.OVERWORLD) {
             SkyPods.tick(mc, ships > 0 ? arrived : 0);
         } else {
@@ -125,6 +128,7 @@ public final class SkyEffects {
         starsVisible = 1;
         SHIPS.clear();
         SkyPods.clear();
+        SkyHorrors.clear();
     }
 
     @SubscribeEvent
@@ -151,6 +155,16 @@ public final class SkyEffects {
         PoseStack pose = event.getPoseStack();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
         SkyPods.render(mc, pose, buffers, event.getPartialTick().getGameTimeDeltaPartialTick(false));
+        List<SkyHorrors.Maw> maws = new ArrayList<>();
+        for (int i = 0; i < FLEET.size(); i++) {
+            Ship entry = FLEET.get(i);
+            if (!entry.model().equals("maw_ship")) continue;
+            float angle = angleOf(entry, time);
+            float elevation = entry.elevation() * Mth.DEG_TO_RAD;
+            maws.add(new SkyHorrors.Maw(i, angle, new Vector3f(Mth.cos(angle) * Mth.cos(elevation), Mth.sin(elevation),
+                    Mth.sin(angle) * Mth.cos(elevation)).mul(distance), entry.size()));
+        }
+        SkyHorrors.render(mc, pose, buffers, maws, distance, time, SkyPods.fleet());
         // one pass per model and texture keeps draw calls low however big the fleet is
         for (String model : MODELS) {
             SwarmModel<Entity> ship = SHIPS.computeIfAbsent(model,

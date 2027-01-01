@@ -35,7 +35,7 @@ final class SkyPods {
         int age, life;
     }
 
-    private static final int MAX_FIRES = 16;
+    private static final int MAX_FIRES = 14;
     private static final int FIRE_TICKS = 900;
     private static final int BOLT_TICKS = 9;
     /** How much farther than the fleet all this happens, as a multiple of the view distance. */
@@ -199,7 +199,7 @@ final class SkyPods {
         float fogEnd = RenderSystem.getShaderFogEnd();
         RenderSystem.setShaderFogStart(distance * 4);
         RenderSystem.setShaderFogEnd(distance * 5);
-        smoke(pose, buffers, partial, distance);
+        smoke(mc, pose, buffers, partial, distance);
         if (model == null) model = new SwarmModel<>(mc.getEntityModels().bakeLayer(SwarmRenderers.layer("drop_pod")));
         model.setupAnim(null, 0, 0, 0, 0, 0);
         float scale = distance / 140.0F;
@@ -276,25 +276,45 @@ final class SkyPods {
         RenderSystem.setShaderFogEnd(fogEnd);
     }
 
-    /** Dark columns rising from the places that were hit. */
-    private static void smoke(PoseStack pose, MultiBufferSource.BufferSource buffers, float partial, float distance) {
+    /** Billowing columns: puffs that boil up from each strike, glow underneath, then spread and fade. */
+    private static void smoke(Minecraft mc, PoseStack pose, MultiBufferSource.BufferSource buffers, float partial,
+                              float distance) {
         if (FIRES.isEmpty()) return;
-        VertexConsumer out = buffers.getBuffer(RenderType.debugQuads());
+        RenderType type = RenderType.entityTranslucentEmissive(SwarmRenderers.texture("smoke"));
+        VertexConsumer out = buffers.getBuffer(type);
         Matrix4f matrix = pose.last().pose();
+        Vector3f right = new Vector3f(1, 0, 0).rotate(mc.gameRenderer.getMainCamera().rotation());
+        Vector3f up = new Vector3f(0, 1, 0).rotate(mc.gameRenderer.getMainCamera().rotation());
+        Vector3f normal = new Vector3f(0, 1, 0);
+        int puffs = 22;
         for (Fire fire : FIRES) {
             float age = fire.age + partial;
-            float grown = Mth.clamp(age / 240, 0, 1);
             float fade = Mth.clamp((FIRE_TICKS - age) / 200, 0, 1);
-            Vector3f from = direction(fire.azimuth, 0).mul(distance * 1.01F);
-            for (int i = 1; i <= 6; i++) {
-                float up = i / 6.0F;
-                float sway = Mth.sin(age * 0.02F + i) * 0.008F;
-                Vector3f to = direction(fire.azimuth + fire.lean * up * up + sway, fire.height * up * grown).mul(distance * 1.01F);
-                SkyEffects.beam(out, matrix, from, to, distance * fire.width * (0.7F + up * 1.6F),
-                        22, 8, 14, (int) (fade * (200 - i * 27)));
-                from = to;
+            for (int i = 0; i < puffs; i++) {
+                // each puff rises in turn; none appear before the fire has had time to send them up
+                float travelled = age * 0.0022F - i / (float) puffs;
+                if (travelled < 0) continue;
+                float h = travelled % 1;
+                float wobble = Mth.sin(i * 12.9F + fire.azimuth * 7);
+                Vector3f at = direction(fire.azimuth + fire.lean * h * h * 1.6F + wobble * fire.width * h,
+                        fire.height * 1.25F * (float) Math.pow(h, 0.8F)).mul(distance * 1.01F);
+                float size = distance * fire.width * (0.8F + h * 2.6F + wobble * 0.25F);
+                float turn = i * 2.1F + age * 0.006F * (i % 2 == 0 ? 1 : -1);
+                Vector3f x = new Vector3f(right).mul(Mth.cos(turn)).add(new Vector3f(up).mul(Mth.sin(turn))).mul(size);
+                Vector3f y = new Vector3f(up).mul(Mth.cos(turn)).sub(new Vector3f(right).mul(Mth.sin(turn))).mul(size);
+                // firelit near the ground, ashen higher up
+                float lit = Mth.clamp(1 - h * 3.2F, 0, 1);
+                int r = (int) Mth.lerp(lit, 30 + h * 30, 190);
+                int g = (int) Mth.lerp(lit, 14 + h * 22, 62);
+                int b = (int) Mth.lerp(lit, 20 + h * 28, 30);
+                int a = (int) (fade * Mth.clamp(h * 12, 0, 1) * (1 - h) * 245);
+                if (a < 30) continue;
+                SkyHorrors.vertex(out, matrix, new Vector3f(at).sub(x).sub(y), normal, 0, 1, r, g, b, a);
+                SkyHorrors.vertex(out, matrix, new Vector3f(at).add(x).sub(y), normal, 1, 1, r, g, b, a);
+                SkyHorrors.vertex(out, matrix, new Vector3f(at).add(x).add(y), normal, 1, 0, r, g, b, a);
+                SkyHorrors.vertex(out, matrix, new Vector3f(at).sub(x).add(y), normal, 0, 0, r, g, b, a);
             }
         }
-        buffers.endBatch(RenderType.debugQuads());
+        buffers.endBatch(type);
     }
 }
