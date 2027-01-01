@@ -18,6 +18,7 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.monster.Pillager;
 import net.minecraft.world.entity.npc.Villager;
+import net.minecraft.world.entity.npc.VillagerData;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.levelgen.Heightmap;
@@ -176,8 +177,11 @@ public final class ScoutManager {
         if (!InvasionData.get(level).cultAwake || level.random.nextInt(3) != 0) return;
         EntityType<GenestealerHybrid> type = mob instanceof Pillager
                 ? Registry.HYBRID_PILLAGER.get() : Registry.HYBRID_VILLAGER.get();
+        VillagerData job = mob instanceof Villager villager ? villager.getVillagerData() : null;
         GenestealerHybrid hybrid = mob.convertTo(type, false);
         if (hybrid != null) {
+            // keeps the clothes of its old life
+            if (job != null) hybrid.setVillagerData(job);
             hybrid.setPersistenceRequired();
             level.playSound(null, hybrid.blockPosition(), SoundEvents.ZOMBIE_VILLAGER_CONVERTED, SoundSource.HOSTILE, 1.0F, 0.6F);
         }

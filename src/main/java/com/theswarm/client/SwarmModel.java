@@ -94,7 +94,7 @@ public class SwarmModel<T extends Entity> extends HierarchicalModel<T> {
 
         legs(pace, amount, insect, heavy, airborne);
         body(pace, amount, age, strike, heavy);
-        arms(pace, amount, age, strike, heavy);
+        arms(entity, pace, amount, age, strike, heavy);
 
         if (head != null) {
             head.yRot += headYaw * Mth.DEG_TO_RAD * 0.8F;
@@ -131,6 +131,7 @@ public class SwarmModel<T extends Entity> extends HierarchicalModel<T> {
             if (cannon != null) cannon.xRot += Mth.sin(age * 0.06F + i) * 0.04F - Math.max(0, strike) * 0.3F;
         }
         podAndShip(age);
+        if (entity instanceof SwarmMob mob && !(entity instanceof Sunderwyrm)) life(mob, pace, amount, age, strike, heavy);
     }
 
     private void legs(float pace, float amount, boolean insect, boolean heavy, boolean airborne) {
@@ -174,30 +175,118 @@ public class SwarmModel<T extends Entity> extends HierarchicalModel<T> {
         body.xRot += strike * (heavy ? 0.25F : 0.15F);
     }
 
-    private void arms(float pace, float amount, float age, float strike, boolean heavy) {
+    private void arms(T entity, float pace, float amount, float age, float strike, boolean heavy) {
         for (int i = 0; i < 2; i++) {
             ModelPart arm = find("body/arm_" + SIDES[i]);
             if (arm == null) continue;
             float side = i == 0 ? 1 : -1;
             float idle = Mth.sin(age * 0.08F + i * 1.7F);
+            // light creatures cut with one arm, then the other
+            float cut = heavy || !(entity instanceof SwarmMob mob) || mob.attackCount() % 2 == i ? strike : strike * 0.25F;
             if (heavy) {
                 // knuckle walk: each arm moves opposite the hind leg on its side, then both slam
                 arm.xRot += Mth.cos(pace + (i + 1) % 2 * Mth.PI) * amount * 0.5F + strike * 1.5F + idle * 0.03F;
             } else {
-                arm.xRot += idle * 0.07F + Mth.cos(pace + i * Mth.PI) * amount * 0.35F + strike * 1.5F;
+                arm.xRot += idle * 0.07F + Mth.cos(pace + i * Mth.PI) * amount * 0.35F + cut * 1.6F;
+                arm.yRot += side * cut * 0.45F;
             }
-            arm.zRot -= side * Math.max(0, -strike) * 0.35F;
+            arm.zRot -= side * Math.max(0, -cut) * 0.4F;
             ModelPart fore = child(arm, "forearm_" + SIDES[i]);
             if (fore == null) fore = child(arm, "fore_" + SIDES[i]);
             ModelPart blade = child(fore != null ? fore : arm, "blade_" + SIDES[i]);
             // blades fold back on the wind-up and whip out on the cut
-            if (fore != null) fore.xRot += idle * 0.04F + strike * (heavy ? 0.3F : 0.6F);
-            if (blade != null) blade.xRot += strike * 0.8F;
+            if (fore != null) fore.xRot += idle * 0.04F + cut * (heavy ? 0.3F : 0.7F);
+            if (blade != null) blade.xRot += cut * 0.9F;
         }
         for (int i = 0; i < 2; i++) {
             ModelPart claw = find("body/claw_" + SIDES[i]);
             if (claw != null) claw.xRot += Mth.sin(age * 0.2F + i) * 0.15F + amount * 0.5F + strike * 1.2F;
         }
+    }
+
+    /** Weight, breathing and character on top of the basic gait. */
+    private void life(SwarmMob mob, float pace, float amount, float age, float strike, boolean heavy) {
+        ModelPart body = find("body");
+        if (body == null) return;
+        ModelPart head = find("body/head");
+        ModelPart tail = find("tail") != null ? find("tail") : find("body/tail");
+        float partial = age - mob.tickCount;
+        float calm = 1 - amount;
+        float turn = Mth.clamp(Mth.wrapDegrees(mob.yBodyRot - mob.yBodyRotO), -10, 10);
+
+        // lean into runs and corners, with the tail swinging out behind
+        body.xRot += amount * amount * (heavy ? 0.05F : 0.14F);
+        body.zRot += turn * 0.008F;
+        body.yRot += Mth.sin(pace) * amount * (heavy ? 0.04F : 0.09F);
+        if (tail != null) tail.yRot -= turn * 0.045F;
+        if (head != null) {
+            head.yRot -= Mth.sin(pace) * amount * 0.07F;
+            head.xRot -= amount * amount * 0.12F - Mth.cos(pace * 2) * amount * 0.05F;
+            // looks about when it has nothing better to do
+            head.yRot += Mth.sin(age * 0.031F) * Mth.sin(age * 0.013F) * 0.55F * calm;
+        }
+        body.zRot += Mth.sin(age * 0.037F) * 0.025F * calm;
+
+        if (mob instanceof com.theswarm.entity.Infiltrator) {
+            body.y += calm * 1.3F;
+            body.xRot += calm * 0.14F;
+            if (head != null) head.xRot -= calm * 0.18F;
+        }
+        if (mob instanceof com.theswarm.entity.Veilstalker) {
+            for (int i = 0; i < 2; i++) {
+                float side = i == 0 ? 1 : -1;
+                ModelPart feeler = head == null ? null : child(head, "jaw_" + SIDES[i]);
+                if (feeler != null) {
+                    feeler.xRot += Mth.sin(age * 0.19F + i * 2) * 0.22F - Math.max(0, strike) * 0.9F;
+                    feeler.zRot += Mth.sin(age * 0.13F + i) * 0.18F;
+                }
+                ModelPart scythe = find("body/arm_" + SIDES[i]);
+                if (scythe != null) scythe.zRot += Mth.sin(age * 0.045F + i * 3) * 0.09F * side;
+                for (int v = 0; v < 3; v++) {
+                    ModelPart vent = find("body/vent" + v + (i == 0 ? "l" : "r"));
+                    if (vent != null) vent.zRot += Mth.sin(age * 0.09F - v * 0.8F) * 0.12F * side;
+                }
+            }
+        }
+        for (int i = 0; i < 2; i++) {
+            ModelPart claw = find("body/claw_" + SIDES[i]);
+            ModelPart lower = claw == null ? null : child(claw, "lower_" + SIDES[i]);
+            if (lower != null) lower.xRot += Mth.sin(age * 0.14F + i * 2.2F) * 0.18F + strike * 0.5F;
+        }
+
+        // unfolds itself when it first appears
+        if (mob.tickCount < 20) {
+            float curled = 1 - ease((mob.tickCount + partial) / 20);
+            body.y += curled * 5;
+            curl(curled, head, tail);
+        }
+        // and draws its limbs in as it dies
+        if (mob.deathTime > 0) {
+            float gone = ease((mob.deathTime + partial) / 16);
+            body.y += gone * 3;
+            body.xRot += Mth.sin(age * 2.4F) * 0.12F * (1 - gone);
+            curl(gone, head, tail);
+            for (int pair = 0; pair < 2; pair++) {
+                for (int i = 0; i < 2; i++) {
+                    ModelPart leg = find("leg_" + pair + "_" + SIDES[i]);
+                    if (leg == null) continue;
+                    leg.zRot += (i == 0 ? 1 : -1) * gone * 0.5F;
+                    ModelPart shin = child(leg, "shin_" + pair + "_" + SIDES[i]);
+                    if (shin != null) shin.xRot += gone * 0.7F + Mth.sin(age * 1.9F + i + pair) * 0.25F * (1 - gone);
+                }
+            }
+        }
+    }
+
+    private void curl(float amount, ModelPart head, ModelPart tail) {
+        for (int i = 0; i < 2; i++) {
+            ModelPart arm = find("body/arm_" + SIDES[i]);
+            if (arm != null) arm.xRot += amount * 1.1F;
+            ModelPart claw = find("body/claw_" + SIDES[i]);
+            if (claw != null) claw.xRot += amount * 0.9F;
+        }
+        if (head != null) head.xRot += amount * 0.7F;
+        if (tail != null) tail.xRot -= amount * 0.5F;
     }
 
     private void tail(float age, float swing, float amount, float strike) {

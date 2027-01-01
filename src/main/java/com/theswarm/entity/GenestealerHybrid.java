@@ -1,5 +1,10 @@
 package com.theswarm.entity;
 
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtOps;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.damagesource.DamageSource;
@@ -7,12 +12,49 @@ import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.monster.Monster;
+import net.minecraft.world.entity.npc.VillagerData;
+import net.minecraft.world.entity.npc.VillagerDataHolder;
+import net.minecraft.world.entity.npc.VillagerProfession;
+import net.minecraft.world.entity.npc.VillagerType;
 import net.minecraft.world.level.Level;
 
 /** What a villager or pillager of the brood becomes when it stops pretending. */
-public class GenestealerHybrid extends SwarmMob {
+public class GenestealerHybrid extends SwarmMob implements VillagerDataHolder {
+    private static final EntityDataAccessor<VillagerData> JOB =
+            SynchedEntityData.defineId(GenestealerHybrid.class, EntityDataSerializers.VILLAGER_DATA);
+
     public GenestealerHybrid(EntityType<? extends GenestealerHybrid> type, Level level) {
         super(type, level);
+    }
+
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder builder) {
+        super.defineSynchedData(builder);
+        builder.define(JOB, new VillagerData(VillagerType.PLAINS, VillagerProfession.NONE, 1));
+    }
+
+    @Override
+    public VillagerData getVillagerData() {
+        return entityData.get(JOB);
+    }
+
+    @Override
+    public void setVillagerData(VillagerData data) {
+        entityData.set(JOB, data);
+    }
+
+    @Override
+    public void addAdditionalSaveData(CompoundTag tag) {
+        super.addAdditionalSaveData(tag);
+        VillagerData.CODEC.encodeStart(NbtOps.INSTANCE, getVillagerData()).result().ifPresent(data -> tag.put("VillagerData", data));
+    }
+
+    @Override
+    public void readAdditionalSaveData(CompoundTag tag) {
+        super.readAdditionalSaveData(tag);
+        if (tag.contains("VillagerData")) {
+            VillagerData.CODEC.parse(NbtOps.INSTANCE, tag.get("VillagerData")).result().ifPresent(this::setVillagerData);
+        }
     }
 
     public static AttributeSupplier.Builder attributes() {

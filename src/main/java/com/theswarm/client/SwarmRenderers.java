@@ -4,7 +4,15 @@ import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import com.theswarm.TheSwarm;
 import com.theswarm.entity.DropPod;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.theswarm.entity.GenestealerHybrid;
 import com.theswarm.entity.Mawlock;
+import net.minecraft.client.model.geom.ModelLayers;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.renderer.entity.LivingEntityRenderer;
+import net.minecraft.client.renderer.entity.layers.RenderLayer;
+import net.minecraft.client.renderer.entity.layers.VillagerProfessionLayer;
+import net.minecraft.util.Mth;
 import com.theswarm.entity.Sunderwyrm;
 import com.theswarm.entity.Veilstalker;
 import net.minecraft.client.renderer.MultiBufferSource;
@@ -100,6 +108,61 @@ public final class SwarmRenderers {
         @Override
         public ResourceLocation getTextureLocation(Veilstalker mob) {
             return texture("veilstalker");
+        }
+    }
+
+    /** A vanilla villager or pillager, with the brood's changes added over the top. */
+    public static class Hybrid extends MobRenderer<GenestealerHybrid, HybridModel> {
+        private final ResourceLocation texture;
+
+        public Hybrid(EntityRendererProvider.Context context, boolean pillager) {
+            super(context, new HybridModel(context.bakeLayer(pillager ? ModelLayers.PILLAGER : ModelLayers.VILLAGER), pillager), 0.5F);
+            texture = ResourceLocation.withDefaultNamespace(pillager
+                    ? "textures/entity/illager/pillager.png" : "textures/entity/villager/villager.png");
+            if (!pillager) addLayer(new VillagerProfessionLayer<>(this, context.getResourceManager(), "villager"));
+            addLayer(new Growths(this, context.bakeLayer(layer("hybrid_growths"))));
+        }
+
+        @Override
+        protected void scale(GenestealerHybrid mob, PoseStack pose, float partial) {
+            pose.scale(0.9375F, 0.9375F, 0.9375F);
+        }
+
+        @Override
+        public ResourceLocation getTextureLocation(GenestealerHybrid mob) {
+            return texture;
+        }
+    }
+
+    private static class Growths extends RenderLayer<GenestealerHybrid, HybridModel> {
+        private final ModelPart head, body, arm, fore;
+
+        Growths(RenderLayerParent<GenestealerHybrid, HybridModel> parent, ModelPart root) {
+            super(parent);
+            head = root.getChild("head");
+            body = root.getChild("body");
+            arm = body.getChild("extra_arm");
+            fore = arm.getChild("extra_fore");
+        }
+
+        @Override
+        public void render(PoseStack pose, MultiBufferSource buffers, int light, GenestealerHybrid mob, float swing,
+                float amount, float partial, float age, float headYaw, float headPitch) {
+            if (mob.isInvisible()) return;
+            head.copyFrom(getParentModel().head);
+            body.copyFrom(getParentModel().body);
+            arm.resetPose();
+            fore.resetPose();
+            float strike = Mth.sin(mob.attackProgress(partial) * Mth.PI);
+            // the third arm is never quite still
+            arm.xRot += Mth.sin(age * 0.11F) * 0.15F - strike * 2.0F;
+            arm.zRot += Mth.sin(age * 0.07F) * 0.12F;
+            fore.xRot += Mth.sin(age * 0.17F) * 0.25F + strike * 1.1F;
+            int overlay = LivingEntityRenderer.getOverlayCoords(mob, 0);
+            VertexConsumer skin = buffers.getBuffer(RenderType.entityCutoutNoCull(texture("hybrid_growths")));
+            head.render(pose, skin, light, overlay);
+            body.render(pose, skin, light, overlay);
+            head.render(pose, buffers.getBuffer(RenderType.eyes(texture("hybrid_growths_glow"))), 15728640, OverlayTexture.NO_OVERLAY);
         }
     }
 

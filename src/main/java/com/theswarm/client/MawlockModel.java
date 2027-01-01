@@ -103,6 +103,26 @@ public class MawlockModel extends HierarchicalModel<Mawlock> {
         float turn = Math.min(1, Math.abs(Mth.wrapDegrees(mob.yBodyRot - mob.yBodyRotO)) / 3.0F);
         if (turn > 0.05F) turn(age, turn * (1 - amount * 0.7F));
 
+        // the tail drags behind a turn while the head leads it
+        float yawSpeed = Mth.clamp(Mth.wrapDegrees(mob.yBodyRot - mob.yBodyRotO), -6, 6);
+        for (int i = 0; i < 5; i++) tail[i].yRot -= yawSpeed * 0.02F * (1 + i * 0.3F);
+        neck.yRot += yawSpeed * 0.035F;
+
+        // now and then it stops to bellow
+        float bellow = (age + mob.getId() * 31) % 260;
+        if (mob.action() == Mawlock.IDLE && mob.deathTime == 0 && bellow < 45) {
+            float r = Mth.sin(bellow / 45 * Mth.PI) * (1 - amount);
+            neck.xRot -= r * 0.4F;
+            head.xRot -= r * 0.3F;
+            head.zRot += Mth.sin(age * 1.4F) * 0.05F * r;
+            body.xRot -= r * 0.06F;
+            for (int s = 0; s < 2; s++) {
+                float side = s == 0 ? 1 : -1;
+                jaw[s].yRot -= r * 0.45F * side;
+                mandible[s].yRot -= r * 0.55F * side;
+            }
+        }
+
         head.yRot += headYaw * Mth.DEG_TO_RAD * 0.6F;
         head.xRot += headPitch * Mth.DEG_TO_RAD * 0.4F;
 

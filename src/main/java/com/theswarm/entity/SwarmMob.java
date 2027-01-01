@@ -40,6 +40,12 @@ public abstract class SwarmMob extends Monster {
     public static final int ATTACK_TICKS = 12;
     private static final byte ATTACK_EVENT = 4;
     private int attackTicks;
+    private int attackCount;
+
+    /** Lets the model alternate which arm strikes. */
+    public int attackCount() {
+        return attackCount;
+    }
 
     /** 0 when idle, otherwise how far through the strike animation we are. */
     public float attackProgress(float partialTick) {
@@ -58,8 +64,12 @@ public abstract class SwarmMob extends Monster {
 
     @Override
     public void handleEntityEvent(byte id) {
-        if (id == ATTACK_EVENT) attackTicks = ATTACK_TICKS;
-        else super.handleEntityEvent(id);
+        if (id == ATTACK_EVENT) {
+            attackTicks = ATTACK_TICKS;
+            attackCount++;
+        } else {
+            super.handleEntityEvent(id);
+        }
     }
 
     @Override
