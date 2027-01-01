@@ -130,9 +130,14 @@ public final class SkyEffects {
     @SubscribeEvent
     public static void fog(ViewportEvent.ComputeFogColor event) {
         if (!active(Minecraft.getInstance().level)) return;
-        event.setRed(Mth.lerp(0.45F, event.getRed(), 0.34F));
-        event.setGreen(Mth.lerp(0.45F, event.getGreen(), 0.08F));
-        event.setBlue(Mth.lerp(0.45F, event.getBlue(), 0.22F));
+        float partial = (float) event.getPartialTick();
+        float doom = SkyPods.fleet();
+        float strength = 0.45F + doom * 0.35F;
+        float pulse = SkyPods.pulse(partial) * 0.07F;
+        float flash = SkyPods.flash(partial) * 0.3F;
+        event.setRed(Mth.clamp(Mth.lerp(strength, event.getRed(), 0.34F - doom * 0.1F) + pulse + flash, 0, 1));
+        event.setGreen(Mth.clamp(Mth.lerp(strength, event.getGreen(), 0.08F - doom * 0.06F) + flash * 0.15F, 0, 1));
+        event.setBlue(Mth.clamp(Mth.lerp(strength, event.getBlue(), 0.22F - doom * 0.16F) + flash * 0.25F, 0, 1));
     }
 
     @SubscribeEvent
@@ -145,7 +150,7 @@ public final class SkyEffects {
         float distance = Math.min(140, mc.options.getEffectiveRenderDistance() * 16 * 0.7F);
         PoseStack pose = event.getPoseStack();
         MultiBufferSource.BufferSource buffers = mc.renderBuffers().bufferSource();
-        SkyPods.render(mc, pose, buffers, event.getPartialTick().getGameTimeDeltaPartialTick(false), distance);
+        SkyPods.render(mc, pose, buffers, event.getPartialTick().getGameTimeDeltaPartialTick(false));
         // one pass per model and texture keeps draw calls low however big the fleet is
         for (String model : MODELS) {
             SwarmModel<Entity> ship = SHIPS.computeIfAbsent(model,
@@ -170,10 +175,6 @@ public final class SkyEffects {
                 buffers.endBatch(type);
             }
         }
-        for (int i = 0; i < FLEET.size(); i++) {
-            if (ARRIVAL[i] > 0 && ARRIVAL[i] < 1) warpEffects(mc, pose, buffers, FLEET.get(i), ARRIVAL[i], time, distance);
-        }
-        buffers.endBatch(RenderType.lightning());
     }
 
     private static float angleOf(Ship entry, float time) {
@@ -207,43 +208,6 @@ public final class SkyEffects {
         pose.scale(-thin, -thin, size * (1 + left * 22 - settle));
     }
 
-    private static void warpEffects(Minecraft mc, PoseStack pose, MultiBufferSource.BufferSource buffers, Ship entry,
-                                    float arrived, float time, float distance) {
-        float angle = angleOf(entry, time);
-        float elevation = entry.elevation() * Mth.DEG_TO_RAD;
-        Vector3f end = new Vector3f(Mth.cos(angle) * Mth.cos(elevation), Mth.sin(elevation),
-                Mth.sin(angle) * Mth.cos(elevation)).mul(distance * 0.97F);
-        VertexConsumer out = buffers.getBuffer(RenderType.lightning());
-
-        // the warp line: it shoots out along the flight path, then collapses behind the ship
-        if (arrived < EXIT + 0.15F) {
-            Vector3f start = new Vector3f(end).add(Mth.sin(angle) * distance * 1.6F, 0, -Mth.cos(angle) * distance * 1.6F);
-            float head = Mth.clamp(arrived / PUNCH, 0, 1);
-            float tail = Mth.clamp((arrived - PUNCH) / (EXIT + 0.15F - PUNCH), 0, 1);
-            Vector3f from = new Vector3f(start).lerp(end, tail);
-            Vector3f to = new Vector3f(start).lerp(end, head);
-            float width = distance * 0.012F * entry.size() * (arrived > PUNCH ? 2.2F : 1);
-            beam(out, pose.last().pose(), from, to, width * 3, 70, 150, 255, 90);
-            beam(out, pose.last().pose(), from, to, width, 225, 245, 255, 230);
-        }
-
-        if (arrived >= EXIT - 0.04F) {
-            float t = Mth.clamp((arrived - EXIT + 0.04F) / (1.04F - EXIT), 0, 1);
-            float fade = (1 - t) * (1 - t);
-            pose.pushPose();
-            pose.translate(end.x, end.y, end.z);
-            pose.mulPose(mc.gameRenderer.getMainCamera().rotation());
-            Matrix4f matrix = pose.last().pose();
-            float flare = distance * 0.3F * entry.size() * (1 + t);
-            // white-hot core with a long horizontal lens streak
-            ray(out, matrix, flare * 2.4F, flare * 0.05F, fade);
-            ray(out, matrix, flare * 0.6F, flare * 0.6F, fade);
-            // expanding shockwave ring
-            ring(out, matrix, distance * 0.42F * entry.size() * (float) Math.sqrt(t), distance * 0.02F * entry.size(), fade);
-            pose.popPose();
-        }
-    }
-
     static void beam(VertexConsumer out, Matrix4f matrix, Vector3f from, Vector3f to, float width,
                              int r, int g, int b, int a) {
         Vector3f side = new Vector3f(to).sub(from).cross(to);
@@ -260,23 +224,4 @@ public final class SkyEffects {
             out.addVertex(matrix, v.x, v.y, v.z).setColor(red, green, blue, alpha);
         }
     }
-
-    private static void ray(VertexConsumer out, Matrix4f matrix, float width, float height, float strength) {
-        quad(out, matrix, new Vector3f(-width, 0, 0), new Vector3f(0, -height, 0), new Vector3f(width, 0, 0),
-                new Vector3f(0, height, 0), 200, 230, 255, (int) (Mth.clamp(strength, 0, 1) * 220));
-    }
-
-    private static void ring(VertexConsumer out, Matrix4f matrix, float radius, float thickness, float strength) {
-        int alpha = (int) (Mth.clamp(strength, 0, 1) * 180);
-        for (int i = 0; i < 24; i++) {
-            float a = i * Mth.TWO_PI / 24;
-            float b = (i + 1) * Mth.TWO_PI / 24;
-            quad(out, matrix, new Vector3f(Mth.cos(a) * radius, Mth.sin(a) * radius, 0),
-                    new Vector3f(Mth.cos(b) * radius, Mth.sin(b) * radius, 0),
-                    new Vector3f(Mth.cos(b) * (radius + thickness), Mth.sin(b) * (radius + thickness), 0),
-                    new Vector3f(Mth.cos(a) * (radius + thickness), Mth.sin(a) * (radius + thickness), 0),
-                    110, 180, 255, alpha);
-        }
-    }
 }
-

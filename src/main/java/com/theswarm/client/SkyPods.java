@@ -1,5 +1,6 @@
 package com.theswarm.client;
 
+import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -12,17 +13,19 @@ import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
 
-/** The endless rain of bio pods on the horizon. Scenery only: nothing here lands in the world. */
+/** The sky of a doomed world: pods raining far off, burning horizons, red lightning. Scenery only. */
 final class SkyPods {
     private SkyPods() {}
 
-    private static final int MAX_PODS = 160;
+    private static final int MAX_PODS = 240;
     /** Pods launched per tick for every ship in orbit. */
     private static final float PER_SHIP = 0.04F;
     private static final int FLASH_TICKS = 14;
@@ -32,7 +35,26 @@ final class SkyPods {
         int age, life;
     }
 
+    private static final int MAX_FIRES = 16;
+    private static final int FIRE_TICKS = 900;
+    private static final int BOLT_TICKS = 9;
+    /** How much farther than the fleet all this happens, as a multiple of the view distance. */
+    private static final float DEPTH = 1.7F;
+
+    /** Something burning where a pod struck. */
+    private static final class Fire {
+        float azimuth, height, width, lean;
+        int age;
+    }
+
     private static final List<Pod> PODS = new ArrayList<>();
+    private static final List<Fire> FIRES = new ArrayList<>();
+    private static final Vector3f[] BOLT = new Vector3f[9];
+    private static int boltAge = BOLT_TICKS;
+    private static int thunderIn = -1;
+    private static int roarIn = 300;
+    private static int time;
+    private static float fleet;
     private static final Random RANDOM = new Random();
     private static SwarmModel<Entity> model;
     private static float due;
@@ -41,15 +63,45 @@ final class SkyPods {
 
     static void clear() {
         PODS.clear();
+        FIRES.clear();
+        boltAge = BOLT_TICKS;
+        thunderIn = -1;
         model = null;
         due = 0;
+        fleet = 0;
+    }
+
+    /** 0 with an empty sky, 1 with the whole fleet overhead. */
+    static float fleet() {
+        return fleet;
+    }
+
+    /** A slow double beat that the haze throbs to. */
+    static float pulse(float partial) {
+        float beat = (time + partial) % 70;
+        float first = beat < 8 ? Mth.sin(beat / 8 * Mth.PI) : 0;
+        float second = beat > 12 && beat < 20 ? Mth.sin((beat - 12) / 8 * Mth.PI) * 0.6F : 0;
+        return (first + second) * fleet;
+    }
+
+    /** Brightness of the lightning right now. */
+    static float flash(float partial) {
+        if (boltAge >= BOLT_TICKS) return 0;
+        float age = boltAge + partial;
+        return Mth.clamp((1 - age / BOLT_TICKS) * (age > 3 && age < 5 ? 0.3F : 1), 0, 1);
     }
 
     static void tick(Minecraft mc, int ships) {
+        time++;
+        fleet += (Math.min(1, ships / 20.0F) - fleet) * 0.01F;
         if (quiet > 0) quiet--;
+        atmosphere(mc, ships);
         for (Iterator<Pod> it = PODS.iterator(); it.hasNext(); ) {
             Pod pod = it.next();
             pod.age++;
+            if (pod.age == pod.life && RANDOM.nextInt(9) == 0 && FIRES.size() < MAX_FIRES) {
+                FIRES.add(burn(pod.azimuth + pod.slant));
+            }
             if (pod.age == pod.life && quiet == 0 && mc.player != null && RANDOM.nextInt(3) == 0) {
                 // a thud, far away
                 mc.player.playSound(SoundEvents.FIREWORK_ROCKET_LARGE_BLAST_FAR, 0.25F, 0.4F + RANDOM.nextFloat() * 0.2F);
@@ -64,19 +116,69 @@ final class SkyPods {
         }
     }
 
+    private static Fire burn(float azimuth) {
+        Fire fire = new Fire();
+        fire.azimuth = azimuth;
+        fire.height = 0.16F + RANDOM.nextFloat() * 0.2F;
+        fire.width = 0.018F + RANDOM.nextFloat() * 0.022F;
+        fire.lean = (RANDOM.nextFloat() - 0.5F) * 0.14F;
+        return fire;
+    }
+
+    /** Smoke, lightning, drifting spores and far-off voices. */
+    private static void atmosphere(Minecraft mc, int ships) {
+        FIRES.removeIf(fire -> ++fire.age > FIRE_TICKS);
+        if (boltAge < BOLT_TICKS) boltAge++;
+        if (mc.player == null || mc.level == null) return;
+        if (thunderIn >= 0 && thunderIn-- == 0) {
+            mc.player.playSound(SoundEvents.LIGHTNING_BOLT_THUNDER, 0.5F, 0.35F);
+        }
+        if (ships <= 0) return;
+        if (boltAge >= BOLT_TICKS && RANDOM.nextInt(Math.max(70, 420 - ships * 15)) == 0) strikeSky();
+        if (--roarIn <= 0) {
+            roarIn = 400 + RANDOM.nextInt(600);
+            if (RANDOM.nextBoolean()) mc.player.playSound(SoundEvents.ENDER_DRAGON_GROWL, 0.22F, 0.3F);
+            else mc.player.playSound(SoundEvents.WARDEN_ROAR, 0.2F, 0.4F);
+        }
+        // spores sift down wherever the sky is open
+        BlockPos eyes = BlockPos.containing(mc.player.getEyePosition());
+        if (!mc.level.canSeeSky(eyes)) return;
+        for (int i = 0; i < 1 + ships / 3; i++) {
+            mc.level.addParticle(ParticleTypes.CRIMSON_SPORE,
+                    mc.player.getX() + RANDOM.nextGaussian() * 9, mc.player.getY() + RANDOM.nextFloat() * 10,
+                    mc.player.getZ() + RANDOM.nextGaussian() * 9, 0, -0.04, 0);
+        }
+    }
+
+    /** A jagged red bolt crawls across the sky. */
+    private static void strikeSky() {
+        float azimuth = RANDOM.nextFloat() * Mth.TWO_PI;
+        float elevation = 0.55F + RANDOM.nextFloat() * 0.4F;
+        float drift = (RANDOM.nextBoolean() ? 1 : -1) * 0.07F;
+        for (int i = 0; i < BOLT.length; i++) {
+            BOLT[i] = direction(azimuth + drift * i + (RANDOM.nextFloat() - 0.5F) * 0.08F,
+                    elevation - i * 0.055F + (RANDOM.nextFloat() - 0.5F) * 0.09F);
+        }
+        boltAge = 0;
+        thunderIn = 25 + RANDOM.nextInt(35);
+    }
+
+    private static Vector3f direction(float azimuth, float elevation) {
+        return new Vector3f(Mth.cos(azimuth) * Mth.cos(elevation), Mth.sin(elevation),
+                Mth.sin(azimuth) * Mth.cos(elevation));
+    }
+
     private static Pod launch() {
         Pod pod = new Pod();
         // stepping by the golden angle surrounds the player evenly, with no quiet side
         compass = (compass + 137.5F) % 360;
         pod.azimuth = (compass + RANDOM.nextFloat() * 30 - 15) * Mth.DEG_TO_RAD;
         pod.slant = (RANDOM.nextFloat() - 0.5F) * 0.25F;
-        pod.from = (38 + RANDOM.nextFloat() * 42) * Mth.DEG_TO_RAD;
-        pod.to = RANDOM.nextFloat() * 5 * Mth.DEG_TO_RAD;
-        // a few are much closer than the rest
-        boolean near = RANDOM.nextInt(7) == 0;
-        pod.size = near ? 2.6F + RANDOM.nextFloat() : 0.9F + RANDOM.nextFloat() * 1.1F;
-        pod.range = near ? 0.6F : 0.78F + RANDOM.nextFloat() * 0.22F;
-        pod.life = near ? 60 + RANDOM.nextInt(30) : 90 + RANDOM.nextInt(80);
+        pod.from = (30 + RANDOM.nextFloat() * 45) * Mth.DEG_TO_RAD;
+        pod.to = RANDOM.nextFloat() * 3 * Mth.DEG_TO_RAD;
+        pod.size = 0.45F + RANDOM.nextFloat() * 0.6F;
+        pod.range = 0.85F + RANDOM.nextFloat() * 0.15F;
+        pod.life = 150 + RANDOM.nextInt(130);
         return pod;
     }
 
@@ -86,13 +188,18 @@ final class SkyPods {
         // it gathers speed as it comes down
         float fall = t * (0.45F + 0.55F * t);
         float elevation = Mth.lerp(fall, pod.from, pod.to);
-        float azimuth = pod.azimuth + pod.slant * fall;
-        return new Vector3f(Mth.cos(azimuth) * Mth.cos(elevation), Mth.sin(elevation),
-                Mth.sin(azimuth) * Mth.cos(elevation)).mul(distance * pod.range);
+        return direction(pod.azimuth + pod.slant * fall, elevation).mul(distance * pod.range);
     }
 
-    static void render(Minecraft mc, PoseStack pose, MultiBufferSource.BufferSource buffers, float partial, float distance) {
-        if (PODS.isEmpty()) return;
+    static void render(Minecraft mc, PoseStack pose, MultiBufferSource.BufferSource buffers, float partial) {
+        if (PODS.isEmpty() && FIRES.isEmpty() && boltAge >= BOLT_TICKS) return;
+        // well beyond the loaded land, so hills stand in front; the distance fog is lifted so it still shows
+        float distance = mc.options.getEffectiveRenderDistance() * 16 * DEPTH;
+        float fogStart = RenderSystem.getShaderFogStart();
+        float fogEnd = RenderSystem.getShaderFogEnd();
+        RenderSystem.setShaderFogStart(distance * 4);
+        RenderSystem.setShaderFogEnd(distance * 5);
+        smoke(pose, buffers, partial, distance);
         if (model == null) model = new SwarmModel<>(mc.getEntityModels().bakeLayer(SwarmRenderers.layer("drop_pod")));
         model.setupAnim(null, 0, 0, 0, 0, 0);
         float scale = distance / 140.0F;
@@ -118,10 +225,31 @@ final class SkyPods {
 
         VertexConsumer out = buffers.getBuffer(RenderType.lightning());
         Matrix4f matrix = pose.last().pose();
+        for (Fire fire : FIRES) {
+            // the glow under the smoke, flickering
+            float age = fire.age + partial;
+            float heat = Mth.clamp(age / 20, 0, 1) * Mth.clamp((FIRE_TICKS - age) / 200, 0, 1);
+            float flicker = 0.75F + 0.25F * Mth.sin(age * 0.43F + fire.azimuth * 9);
+            Vector3f low = direction(fire.azimuth, -0.02F).mul(distance);
+            Vector3f high = direction(fire.azimuth, fire.height * 0.4F).mul(distance);
+            SkyEffects.beam(out, matrix, low, high, distance * fire.width * 2.6F, 150, 20, 15, (int) (heat * flicker * 90));
+            SkyEffects.beam(out, matrix, low, new Vector3f(low).lerp(high, 0.4F), distance * fire.width * 1.3F,
+                    255, 100, 30, (int) (heat * flicker * 170));
+        }
+        float light = flash(partial);
+        if (light > 0) {
+            for (int i = 0; i + 1 < BOLT.length; i++) {
+                Vector3f from = new Vector3f(BOLT[i]).mul(distance);
+                Vector3f to = new Vector3f(BOLT[i + 1]).mul(distance);
+                float width = distance * 0.004F * (1 - i / (float) BOLT.length * 0.7F);
+                SkyEffects.beam(out, matrix, from, to, width * 4, 130, 10, 40, (int) (light * 80));
+                SkyEffects.beam(out, matrix, from, to, width, 255, 130, 140, (int) (light * 230));
+            }
+        }
         for (Pod pod : PODS) {
             if (pod.age < pod.life) {
                 float t = (pod.age + partial) / pod.life;
-                float width = pod.size * scale * 0.35F;
+                float width = pod.size * scale * 0.3F;
                 Vector3f head = at(pod, t, distance);
                 Vector3f middle = at(pod, t - 0.07F, distance);
                 Vector3f tail = at(pod, t - 0.18F, distance);
@@ -144,5 +272,29 @@ final class SkyPods {
             }
         }
         buffers.endBatch(RenderType.lightning());
+        RenderSystem.setShaderFogStart(fogStart);
+        RenderSystem.setShaderFogEnd(fogEnd);
+    }
+
+    /** Dark columns rising from the places that were hit. */
+    private static void smoke(PoseStack pose, MultiBufferSource.BufferSource buffers, float partial, float distance) {
+        if (FIRES.isEmpty()) return;
+        VertexConsumer out = buffers.getBuffer(RenderType.debugQuads());
+        Matrix4f matrix = pose.last().pose();
+        for (Fire fire : FIRES) {
+            float age = fire.age + partial;
+            float grown = Mth.clamp(age / 240, 0, 1);
+            float fade = Mth.clamp((FIRE_TICKS - age) / 200, 0, 1);
+            Vector3f from = direction(fire.azimuth, 0).mul(distance * 1.01F);
+            for (int i = 1; i <= 6; i++) {
+                float up = i / 6.0F;
+                float sway = Mth.sin(age * 0.02F + i) * 0.008F;
+                Vector3f to = direction(fire.azimuth + fire.lean * up * up + sway, fire.height * up * grown).mul(distance * 1.01F);
+                SkyEffects.beam(out, matrix, from, to, distance * fire.width * (0.7F + up * 1.6F),
+                        22, 8, 14, (int) (fade * (200 - i * 27)));
+                from = to;
+            }
+        }
+        buffers.endBatch(RenderType.debugQuads());
     }
 }
