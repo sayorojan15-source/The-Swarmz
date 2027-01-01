@@ -155,6 +155,11 @@ public final class InvasionManager {
     }
 
     public static void setPhase(ServerLevel level, InvasionData data, int phase) {
+        if (phase == InvasionData.INVASION && data.phase != InvasionData.INVASION) {
+            announce(level, "THE OVERWORLD AGREEMENT: old enemies stand with you until the swarm is beaten.", SoundEvents.RAID_HORN.value());
+        } else if (phase != InvasionData.INVASION && data.phase == InvasionData.INVASION) {
+            announce(level, "The Overworld Agreement is over. The night is hostile again.", SoundEvents.BELL_BLOCK);
+        }
         data.phase = phase;
         data.setDirty();
         sync(level.getServer().overworld());

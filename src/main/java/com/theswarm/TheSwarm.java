@@ -39,6 +39,10 @@ public class TheSwarm {
         NeoForge.EVENT_BUS.addListener(InvasionManager::onDimensionChange);
         NeoForge.EVENT_BUS.addListener(SwarmCommands::register);
         NeoForge.EVENT_BUS.addListener(ScoutManager::onEntityTick);
+        NeoForge.EVENT_BUS.addListener(OverworldAgreement::onEntityTick);
+        NeoForge.EVENT_BUS.addListener(OverworldAgreement::onChangeTarget);
+        NeoForge.EVENT_BUS.addListener(OverworldAgreement::onDamage);
+        NeoForge.EVENT_BUS.addListener(OverworldAgreement::onExplosion);
     }
 
     private void attributes(EntityAttributeCreationEvent event) {
