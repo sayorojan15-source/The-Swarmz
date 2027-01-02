@@ -32,10 +32,30 @@ public final class ClientSetup {
         event.registerLayerDefinition(SwarmRenderers.layer("veilstalker"), Geometry::veilstalker);
         event.registerLayerDefinition(SwarmRenderers.layer("hybrid_growths"), Geometry::hybrid_growths);
         event.registerLayerDefinition(SwarmRenderers.layer("meteor"), Geometry::meteor);
+        event.registerLayerDefinition(SwarmRenderers.layer("ripper"), Geometry::ripper);
+        event.registerLayerDefinition(SwarmRenderers.layer("leaper"), Geometry::leaper);
+        event.registerLayerDefinition(SwarmRenderers.layer("gorehorn"), Geometry::gorehorn);
+        event.registerLayerDefinition(SwarmRenderers.layer("bloater"), Geometry::bloater);
+        event.registerLayerDefinition(SwarmRenderers.layer("tunnelmaw"), Geometry::tunnelmaw);
+        event.registerLayerDefinition(SwarmRenderers.layer("overmind"), Geometry::overmind);
+        event.registerLayerDefinition(SwarmRenderers.layer("spore_drifter"), Geometry::spore_drifter);
+        event.registerLayerDefinition(SwarmRenderers.layer("broodtender"), Geometry::broodtender);
+        event.registerLayerDefinition(SwarmRenderers.layer("snarer"), Geometry::snarer);
+        event.registerLayerDefinition(SwarmRenderers.layer("spinecaster"), Geometry::spinecaster);
     }
 
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(Registry.RIPPER.get(), c -> new SwarmRenderers.Creature<>(c, "ripper", 0.35F));
+        event.registerEntityRenderer(Registry.LEAPER.get(), c -> new SwarmRenderers.Creature<>(c, "leaper", 0.6F));
+        event.registerEntityRenderer(Registry.GOREHORN.get(), c -> new SwarmRenderers.Creature<>(c, "gorehorn", 1.3F));
+        event.registerEntityRenderer(Registry.BLOATER.get(), c -> new SwarmRenderers.Creature<>(c, "bloater", 0.8F));
+        event.registerEntityRenderer(Registry.TUNNELMAW.get(), c -> new SwarmRenderers.Creature<>(c, "tunnelmaw", 1.0F));
+        event.registerEntityRenderer(Registry.OVERMIND.get(), c -> new SwarmRenderers.Creature<>(c, "overmind", 0.7F));
+        event.registerEntityRenderer(Registry.SPORE_DRIFTER.get(), c -> new SwarmRenderers.Creature<>(c, "spore_drifter", 0.4F));
+        event.registerEntityRenderer(Registry.BROODTENDER.get(), c -> new SwarmRenderers.Creature<>(c, "broodtender", 0.7F));
+        event.registerEntityRenderer(Registry.SNARER.get(), c -> new SwarmRenderers.Creature<>(c, "snarer", 0.7F));
+        event.registerEntityRenderer(Registry.SPINECASTER.get(), c -> new SwarmRenderers.Creature<>(c, "spinecaster", 1.0F));
         event.registerEntityRenderer(Registry.SKITTERLING.get(), c -> new SwarmRenderers.Creature<>(c, "skitterling", 0.5F));
         event.registerEntityRenderer(Registry.REAVER.get(), c -> new SwarmRenderers.Creature<>(c, "reaver", 0.7F));
         event.registerEntityRenderer(Registry.BROODHEART.get(), c -> new SwarmRenderers.Creature<>(c, "broodheart", 1.3F));

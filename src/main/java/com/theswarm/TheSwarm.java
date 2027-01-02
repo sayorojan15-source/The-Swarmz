@@ -46,6 +46,16 @@ public class TheSwarm {
     }
 
     private void attributes(EntityAttributeCreationEvent event) {
+        event.put(Registry.RIPPER.get(), com.theswarm.entity.NewBrood.Ripper.attributes().build());
+        event.put(Registry.LEAPER.get(), com.theswarm.entity.NewBrood.Leaper.attributes().build());
+        event.put(Registry.GOREHORN.get(), com.theswarm.entity.NewBrood.Gorehorn.attributes().build());
+        event.put(Registry.BLOATER.get(), com.theswarm.entity.NewBrood.Bloater.attributes().build());
+        event.put(Registry.TUNNELMAW.get(), com.theswarm.entity.NewBrood.Tunnelmaw.attributes().build());
+        event.put(Registry.OVERMIND.get(), com.theswarm.entity.NewBrood.Overmind.attributes().build());
+        event.put(Registry.SPORE_DRIFTER.get(), com.theswarm.entity.NewBrood.SporeDrifter.attributes().build());
+        event.put(Registry.BROODTENDER.get(), com.theswarm.entity.NewBrood.Broodtender.attributes().build());
+        event.put(Registry.SNARER.get(), com.theswarm.entity.NewBrood.Snarer.attributes().build());
+        event.put(Registry.SPINECASTER.get(), com.theswarm.entity.NewBrood.Spinecaster.attributes().build());
         event.put(Registry.SKITTERLING.get(), Skitterling.attributes().build());
         event.put(Registry.REAVER.get(), Reaver.attributes().build());
         event.put(Registry.BROODHEART.get(), Broodheart.attributes().build());
@@ -64,6 +74,16 @@ public class TheSwarm {
     private void creativeTab(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(Registry.SKITTERLING_EGG.get());
+            event.accept(Registry.RIPPER_EGG.get());
+            event.accept(Registry.LEAPER_EGG.get());
+            event.accept(Registry.GOREHORN_EGG.get());
+            event.accept(Registry.BLOATER_EGG.get());
+            event.accept(Registry.TUNNELMAW_EGG.get());
+            event.accept(Registry.OVERMIND_EGG.get());
+            event.accept(Registry.SPORE_DRIFTER_EGG.get());
+            event.accept(Registry.BROODTENDER_EGG.get());
+            event.accept(Registry.SNARER_EGG.get());
+            event.accept(Registry.SPINECASTER_EGG.get());
             event.accept(Registry.REAVER_EGG.get());
             event.accept(Registry.SPITTER_EGG.get());
             event.accept(Registry.BULWARK_EGG.get());

@@ -10,6 +10,7 @@ import com.theswarm.entity.Gloomwing;
 import com.theswarm.entity.Infiltrator;
 import com.theswarm.entity.Veilstalker;
 import com.theswarm.entity.Mawlock;
+import com.theswarm.entity.NewBrood;
 import com.theswarm.entity.Reaver;
 import com.theswarm.entity.Skitterling;
 import com.theswarm.entity.Spitter;
@@ -39,6 +40,56 @@ public final class Registry {
     public static final DeferredBlock<Block> HIVE_FLESH = BLOCKS.registerSimpleBlock("hive_flesh",
             BlockBehaviour.Properties.of().strength(0.8F).sound(SoundType.SLIME_BLOCK).mapColor(MapColor.COLOR_PURPLE));
     public static final DeferredItem<BlockItem> HIVE_FLESH_ITEM = ITEMS.registerSimpleBlockItem(HIVE_FLESH);
+
+    public static final DeferredHolder<EntityType<?>, EntityType<NewBrood.Ripper>> RIPPER = ENTITIES.register("ripper",
+            () -> EntityType.Builder.<NewBrood.Ripper>of(NewBrood.Ripper::new, MobCategory.MONSTER).sized(0.6F, 0.6F).clientTrackingRange(8).build("ripper"));
+    public static final DeferredItem<DeferredSpawnEggItem> RIPPER_EGG = ITEMS.register("ripper_spawn_egg",
+            () -> new DeferredSpawnEggItem(RIPPER, 0x421622, 0xD6C8A4, new Item.Properties()));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<NewBrood.Leaper>> LEAPER = ENTITIES.register("leaper",
+            () -> EntityType.Builder.<NewBrood.Leaper>of(NewBrood.Leaper::new, MobCategory.MONSTER).sized(0.9F, 1.8F).clientTrackingRange(8).build("leaper"));
+    public static final DeferredItem<DeferredSpawnEggItem> LEAPER_EGG = ITEMS.register("leaper_spawn_egg",
+            () -> new DeferredSpawnEggItem(LEAPER, 0x5A2430, 0xAAFF3C, new Item.Properties()));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<NewBrood.Gorehorn>> GOREHORN = ENTITIES.register("gorehorn",
+            () -> EntityType.Builder.<NewBrood.Gorehorn>of(NewBrood.Gorehorn::new, MobCategory.MONSTER).sized(1.8F, 1.8F).clientTrackingRange(8).build("gorehorn"));
+    public static final DeferredItem<DeferredSpawnEggItem> GOREHORN_EGG = ITEMS.register("gorehorn_spawn_egg",
+            () -> new DeferredSpawnEggItem(GOREHORN, 0x2E0D11, 0xD6C8A4, new Item.Properties()));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<NewBrood.Bloater>> BLOATER = ENTITIES.register("bloater",
+            () -> EntityType.Builder.<NewBrood.Bloater>of(NewBrood.Bloater::new, MobCategory.MONSTER).sized(1.2F, 1.3F).clientTrackingRange(8).build("bloater"));
+    public static final DeferredItem<DeferredSpawnEggItem> BLOATER_EGG = ITEMS.register("bloater_spawn_egg",
+            () -> new DeferredSpawnEggItem(BLOATER, 0x7A3442, 0xAAFF3C, new Item.Properties()));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<NewBrood.Tunnelmaw>> TUNNELMAW = ENTITIES.register("tunnelmaw",
+            () -> EntityType.Builder.<NewBrood.Tunnelmaw>of(NewBrood.Tunnelmaw::new, MobCategory.MONSTER).sized(1.4F, 1.1F).clientTrackingRange(8).build("tunnelmaw"));
+    public static final DeferredItem<DeferredSpawnEggItem> TUNNELMAW_EGG = ITEMS.register("tunnelmaw_spawn_egg",
+            () -> new DeferredSpawnEggItem(TUNNELMAW, 0x421622, 0x22080A, new Item.Properties()));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<NewBrood.Overmind>> OVERMIND = ENTITIES.register("overmind",
+            () -> EntityType.Builder.<NewBrood.Overmind>of(NewBrood.Overmind::new, MobCategory.MONSTER).sized(1.1F, 2.3F).clientTrackingRange(8).build("overmind"));
+    public static final DeferredItem<DeferredSpawnEggItem> OVERMIND_EGG = ITEMS.register("overmind_spawn_egg",
+            () -> new DeferredSpawnEggItem(OVERMIND, 0x8E6064, 0xAAFF3C, new Item.Properties()));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<NewBrood.SporeDrifter>> SPORE_DRIFTER = ENTITIES.register("spore_drifter",
+            () -> EntityType.Builder.<NewBrood.SporeDrifter>of(NewBrood.SporeDrifter::new, MobCategory.MONSTER).sized(0.9F, 1.3F).clientTrackingRange(8).build("spore_drifter"));
+    public static final DeferredItem<DeferredSpawnEggItem> SPORE_DRIFTER_EGG = ITEMS.register("spore_drifter_spawn_egg",
+            () -> new DeferredSpawnEggItem(SPORE_DRIFTER, 0x7A3442, 0xD6C8A4, new Item.Properties()));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<NewBrood.Broodtender>> BROODTENDER = ENTITIES.register("broodtender",
+            () -> EntityType.Builder.<NewBrood.Broodtender>of(NewBrood.Broodtender::new, MobCategory.MONSTER).sized(1.1F, 1.1F).clientTrackingRange(8).build("broodtender"));
+    public static final DeferredItem<DeferredSpawnEggItem> BROODTENDER_EGG = ITEMS.register("broodtender_spawn_egg",
+            () -> new DeferredSpawnEggItem(BROODTENDER, 0x8E6064, 0x7A3442, new Item.Properties()));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<NewBrood.Snarer>> SNARER = ENTITIES.register("snarer",
+            () -> EntityType.Builder.<NewBrood.Snarer>of(NewBrood.Snarer::new, MobCategory.MONSTER).sized(1.3F, 0.9F).clientTrackingRange(8).build("snarer"));
+    public static final DeferredItem<DeferredSpawnEggItem> SNARER_EGG = ITEMS.register("snarer_spawn_egg",
+            () -> new DeferredSpawnEggItem(SNARER, 0x421622, 0xC8C8C8, new Item.Properties()));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<NewBrood.Spinecaster>> SPINECASTER = ENTITIES.register("spinecaster",
+            () -> EntityType.Builder.<NewBrood.Spinecaster>of(NewBrood.Spinecaster::new, MobCategory.MONSTER).sized(1.6F, 1.5F).clientTrackingRange(8).build("spinecaster"));
+    public static final DeferredItem<DeferredSpawnEggItem> SPINECASTER_EGG = ITEMS.register("spinecaster_spawn_egg",
+            () -> new DeferredSpawnEggItem(SPINECASTER, 0x5A2430, 0xD6C8A4, new Item.Properties()));
 
     public static final DeferredHolder<EntityType<?>, EntityType<Skitterling>> SKITTERLING = ENTITIES.register("skitterling",
             () -> EntityType.Builder.of(Skitterling::new, MobCategory.MONSTER).sized(0.9F, 0.7F).clientTrackingRange(8).build("skitterling"));

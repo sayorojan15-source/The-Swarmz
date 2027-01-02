@@ -76,7 +76,8 @@ public class SwarmModel<T extends Entity> extends HierarchicalModel<T> {
         float attack = entity instanceof SwarmMob mob ? mob.attackProgress(age - mob.tickCount) : 0;
         float flinch = entity instanceof LivingEntity living && living.hurtTime > 0
                 ? Mth.sin(living.hurtTime / 10.0F * Mth.PI) : 0;
-        boolean heavy = entity instanceof Bulwark || entity instanceof Colossus;
+        boolean heavy = entity instanceof Bulwark || entity instanceof Colossus
+                || entity instanceof com.theswarm.entity.NewBrood.Heavy;
         boolean airborne = entity instanceof SwarmMob mob && !mob.onGround();
         amount = Math.min(1, amount);
 
@@ -90,7 +91,8 @@ public class SwarmModel<T extends Entity> extends HierarchicalModel<T> {
 
         float pace = swing * (heavy ? 0.45F : 0.9F);
         ModelPart head = find("body/head");
-        boolean insect = entity instanceof Skitterling || entity instanceof Spitter;
+        boolean insect = entity instanceof Skitterling || entity instanceof Spitter
+                || entity instanceof com.theswarm.entity.NewBrood.Insect;
 
         legs(pace, amount, insect, heavy, airborne);
         body(pace, amount, age, strike, heavy);
@@ -131,6 +133,16 @@ public class SwarmModel<T extends Entity> extends HierarchicalModel<T> {
             if (cannon != null) cannon.xRot += Mth.sin(age * 0.06F + i) * 0.04F - Math.max(0, strike) * 0.3F;
         }
         podAndShip(age);
+        if (entity instanceof com.theswarm.entity.NewBrood.Bloater bloater) {
+            ModelPart sac = find("body");
+            if (sac != null) {
+                // swells and shudders before it bursts
+                float grow = 1 + bloater.swell() * (0.35F + Mth.sin(age * 2.5F) * 0.05F);
+                sac.xScale *= grow;
+                sac.yScale *= grow;
+                sac.zScale *= grow;
+            }
+        }
         if (entity instanceof SwarmMob mob && !(entity instanceof Sunderwyrm)) life(mob, pace, amount, age, strike, heavy);
     }
 

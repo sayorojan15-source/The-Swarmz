@@ -67,6 +67,17 @@ public final class SwarmCommands {
                     Vec3 at = c.getSource().getPosition();
                     return InvasionManager.summonMawlock(c.getSource().getLevel(), (int) Math.floor(at.x) + 24, (int) Math.floor(at.z)) ? 1 : 0;
                 }))
+                .then(Commands.literal("brood").executes(c -> {
+                    ServerLevel level = c.getSource().getLevel();
+                    Vec3 at = c.getSource().getPosition();
+                    int i = 0;
+                    for (var type : java.util.List.of(Registry.RIPPER.get(), Registry.LEAPER.get(), Registry.GOREHORN.get(), Registry.BLOATER.get(), Registry.TUNNELMAW.get(), Registry.OVERMIND.get(), Registry.SPORE_DRIFTER.get(), Registry.BROODTENDER.get(), Registry.SNARER.get(), Registry.SPINECASTER.get())) {
+                        type.spawn(level, net.minecraft.core.BlockPos.containing(at.x + 10 + (i % 2) * 4, at.y + 1, at.z + (i - 5) * 2.5),
+                                net.minecraft.world.entity.MobSpawnType.COMMAND);
+                        i++;
+                    }
+                    return 1;
+                }))
                 .then(Commands.literal("wave").then(Commands.argument("number", IntegerArgumentType.integer(1, 20)).executes(c -> {
                     ServerLevel level = c.getSource().getServer().overworld();
                     InvasionData data = InvasionData.get(level);

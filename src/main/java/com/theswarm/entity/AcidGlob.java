@@ -39,7 +39,11 @@ public class AcidGlob extends ThrowableItemProjectile {
         super.onHitEntity(result);
         Entity target = result.getEntity();
         if (target.hurt(damageSources().thrown(this, getOwner()), 5.0F) && target instanceof LivingEntity living) {
-            living.addEffect(new MobEffectInstance(MobEffects.POISON, 60, 0));
+            if (getItem().is(Items.COBWEB)) {
+                living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 3));
+            } else if (!getItem().is(Items.BONE)) {
+                living.addEffect(new MobEffectInstance(MobEffects.POISON, 60, 0));
+            }
         }
     }
 
