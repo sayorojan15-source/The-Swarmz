@@ -2,6 +2,7 @@ package com.theswarm.client;
 
 import com.theswarm.TheSwarm;
 import com.theswarm.entity.AcidGlob;
+import com.theswarm.entity.Anchors;
 import com.theswarm.entity.Broodheart;
 import com.theswarm.entity.Colossus;
 import com.theswarm.entity.Gloomwing;
@@ -21,6 +22,7 @@ import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
+import java.util.List;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.item.Items;
@@ -101,6 +103,13 @@ public final class CreatureEffects {
 
         if (mob instanceof Infiltrator) return;
 
+        // a glimmer off whatever glows on it
+        List<Vec3> lights = Anchors.points(mob, "glow");
+        if (!lights.isEmpty() && random.nextInt(12) == 0) {
+            Vec3 light = lights.get(random.nextInt(lights.size()));
+            level.addParticle(ICHOR, light.x, light.y, light.z, 0, 0.02, 0);
+        }
+
         if (mob.tickCount == 2) {
             ground(level, mob, (int) (14 + width * 14), width);
             burst(level, mob, GORE, (int) (6 + width * 8), width, 0.5);
@@ -121,14 +130,23 @@ public final class CreatureEffects {
         boolean titan = mob instanceof Colossus || mob instanceof Mawlock || mob instanceof Sunderwyrm;
         double speed = mob.position().distanceToSqr(mob.xOld, mob.yOld, mob.zOld);
 
-        // heavy things throw up the ground as they walk; anything charging leaves a trail
+        // footfalls under the feet themselves; anything charging leaves a trail behind
         if (!flying && mob.onGround()) {
-            if ((width >= 1.5F || titan) && speed > 0.001 && mob.tickCount % (titan ? 6 : 9) == 0) {
-                ground(level, mob, titan ? 40 : 12, width);
+            List<Vec3> feet = Anchors.points(mob, "feet");
+            int beat = titan ? 6 : width >= 1.5F ? 8 : 5;
+            if (speed > 0.001 && mob.tickCount % beat == 0) {
+                if (feet.isEmpty()) {
+                    // no feet: a furrow where the tail drags
+                    chips(level, mob, Anchors.first(mob, "tail"), 3, 0.25F);
+                } else {
+                    Vec3 foot = feet.get(mob.tickCount / beat % feet.size());
+                    chips(level, mob, foot, titan ? 24 : width >= 1.5F ? 8 : 2, titan ? 0.9F : 0.25F);
+                }
             }
             if (speed > 0.16) {
-                ground(level, mob, 6, width * 0.6F);
-                level.addParticle(ParticleTypes.CLOUD, mob.getX(), mob.getY() + 0.2, mob.getZ(), 0, 0.02, 0);
+                Vec3 heel = Anchors.first(mob, "tail");
+                chips(level, mob, new Vec3(heel.x, mob.getY(), heel.z), 6, width * 0.4F);
+                level.addParticle(ParticleTypes.CLOUD, heel.x, mob.getY() + 0.2, heel.z, 0, 0.02, 0);
             }
         }
         // a thud where a leap lands
@@ -139,17 +157,18 @@ public final class CreatureEffects {
 
         // slaver from the jaws
         if (random.nextInt(14) == 0) {
-            Vec3 face = Vec3.directionFromRotation(0, mob.yBodyRot).scale(width * 0.55);
-            level.addParticle(ICHOR, mob.getX() + face.x, mob.getY() + height * 0.5, mob.getZ() + face.z, 0, -0.05, 0);
+            Vec3 jaws = Anchors.first(mob, "mouth");
+            level.addParticle(ICHOR, jaws.x, jaws.y - 0.05, jaws.z, 0, -0.05, 0);
         }
 
         if (mob instanceof NewBrood.Overmind) {
+            Vec3 brain = Anchors.first(mob, "core");
             for (int i = 0; i < 2; i++) {
                 double angle = mob.tickCount * 0.18 + i * Math.PI;
-                level.addParticle(MIND, mob.getX() + Math.cos(angle) * 1.1,
-                        mob.getY() + height * (0.6 + Math.sin(angle * 0.7) * 0.25), mob.getZ() + Math.sin(angle) * 1.1, 0, 0, 0);
+                level.addParticle(MIND, brain.x + Math.cos(angle) * 0.9, brain.y + Math.sin(angle * 0.7) * 0.4,
+                        brain.z + Math.sin(angle) * 0.9, 0, 0, 0);
             }
-            if (random.nextInt(4) == 0) drift(level, mob, ParticleTypes.WITCH);
+            if (random.nextInt(4) == 0) level.addParticle(ParticleTypes.WITCH, brain.x, brain.y + 0.5, brain.z, 0, 0, 0);
         } else if (mob instanceof NewBrood.SporeDrifter) {
             if (random.nextInt(2) == 0) drift(level, mob, ParticleTypes.SPORE_BLOSSOM_AIR);
             if (random.nextInt(6) == 0) drift(level, mob, ICHOR);
@@ -163,7 +182,10 @@ public final class CreatureEffects {
         } else if (mob instanceof NewBrood.Broodmother) {
             if (random.nextInt(3) == 0) drift(level, mob, ParticleTypes.ITEM_SLIME);
         } else if (mob instanceof Spitter && !(mob instanceof NewBrood.Snarer) && !(mob instanceof NewBrood.Spinecaster)) {
-            if (random.nextInt(6) == 0) drift(level, mob, ICHOR);
+            if (random.nextInt(4) == 0) {
+                Vec3 jaws = Anchors.first(mob, "mouth");
+                level.addParticle(ParticleTypes.ITEM_SLIME, jaws.x, jaws.y, jaws.z, 0, 0, 0);
+            }
         } else if (mob instanceof Broodheart) {
             // a ring of spores on every beat
             if (mob.tickCount % 30 == 0) {
@@ -175,28 +197,42 @@ public final class CreatureEffects {
             if (random.nextInt(3) == 0) drift(level, mob, ParticleTypes.SPORE_BLOSSOM_AIR);
         } else if (flying && speed > 0.04) {
             // streaks off the wingtips during a dive
-            Vec3 side = Vec3.directionFromRotation(0, mob.yBodyRot + 90).scale(width);
-            level.addParticle(GORE, mob.getX() + side.x, mob.getY() + height * 0.6, mob.getZ() + side.z, 0, 0, 0);
-            level.addParticle(GORE, mob.getX() - side.x, mob.getY() + height * 0.6, mob.getZ() - side.z, 0, 0, 0);
+            for (Vec3 tip : Anchors.points(mob, "wing")) level.addParticle(GORE, tip.x, tip.y, tip.z, 0, 0, 0);
         }
     }
 
-    /** Three raking arcs in front of the creature as its blow lands. */
+    /** Raking arcs where each claw comes through, or a snapping bite for those without any. */
     private static void slash(Level level, LivingEntity mob) {
-        double reach = mob.getBbWidth() * 0.6 + 0.6;
+        List<Vec3> claws = Anchors.points(mob, "claw");
+        double reach = 0.25 + mob.getBbWidth() * 0.25;
         double heading = Math.toRadians(mob.yBodyRot + 90);
-        for (int claw = -1; claw <= 1; claw++) {
-            for (int i = 0; i <= 8; i++) {
-                double sweep = (i / 8.0 - 0.5) * 1.7;
-                level.addParticle(claw == 0 ? SHARD : GORE,
-                        mob.getX() + Math.cos(heading + sweep) * reach,
-                        mob.getY() + mob.getBbHeight() * 0.55 + claw * 0.18 - sweep * 0.3,
-                        mob.getZ() + Math.sin(heading + sweep) * reach, 0, 0, 0);
+        boolean bite = claws.isEmpty();
+        for (Vec3 claw : bite ? List.of(Anchors.first(mob, "mouth")) : claws) {
+            for (int rake = -1; rake <= 1; rake++) {
+                for (int i = 0; i <= 5; i++) {
+                    double sweep = (i / 5.0 - 0.5) * 1.6;
+                    double forward = Math.cos(sweep) * reach;
+                    double across = Math.sin(sweep) * reach;
+                    level.addParticle(rake == 0 ? SHARD : GORE,
+                            claw.x + Math.cos(heading) * forward - Math.sin(heading) * across,
+                            claw.y + rake * 0.12 - sweep * 0.25,
+                            claw.z + Math.sin(heading) * forward + Math.cos(heading) * across, 0, 0, 0);
+                }
             }
         }
         if (mob.getBbWidth() >= 1.5F) {
-            level.addParticle(ParticleTypes.SWEEP_ATTACK, mob.getX() + Math.cos(heading) * reach,
-                    mob.getY() + mob.getBbHeight() * 0.5, mob.getZ() + Math.sin(heading) * reach, 0, 0, 0);
+            Vec3 front = Anchors.first(mob, "mouth");
+            level.addParticle(ParticleTypes.SWEEP_ATTACK, front.x, front.y, front.z, 0, 0, 0);
+        }
+    }
+
+    private static void chips(Level level, Entity mob, Vec3 at, int count, float spread) {
+        BlockState state = level.getBlockState(BlockPos.containing(at.x, mob.getY() - 0.2, at.z));
+        if (state.isAir()) return;
+        BlockParticleOption chips = new BlockParticleOption(ParticleTypes.BLOCK, state);
+        for (int i = 0; i < count; i++) {
+            level.addParticle(chips, at.x + (level.random.nextDouble() - 0.5) * spread * 2, mob.getY() + 0.1,
+                    at.z + (level.random.nextDouble() - 0.5) * spread * 2, 0, 0.12, 0);
         }
     }
 

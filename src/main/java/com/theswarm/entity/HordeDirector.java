@@ -138,7 +138,10 @@ public final class HordeDirector {
         double distance = mob.distanceTo(player);
         double side = slot % 2 == 0 ? 1 : -1;
         double fan = side * ((slot / 2) % 5) * 0.28;
-        if (mob instanceof Spitter) {
+        if (mob instanceof NewBrood.Lasher) {
+            // holds at tongue's length
+            mob.order(distance > 13 ? at(level, prey, horde.bearing + fan, 10) : null, 1.15, false);
+        } else if (mob instanceof Spitter) {
             // artillery holds a line behind the front
             if (distance > 18 || !mob.getSensing().hasLineOfSight(player)) {
                 mob.order(at(level, prey, horde.bearing + fan, 14), 1.1, false);
@@ -146,7 +149,7 @@ public final class HordeDirector {
                 mob.order(null, 0, false);
             }
         } else if (mob instanceof NewBrood.Broodtender || mob instanceof NewBrood.Overmind
-                || mob instanceof NewBrood.Broodmother) {
+                || mob instanceof NewBrood.Broodmother || mob instanceof NewBrood.Howler) {
             mob.order(distance > 20 ? at(level, prey, horde.bearing + fan, 17) : null, 1.0, false);
         } else if (mob instanceof Skitterling || mob instanceof Reaver || mob instanceof NewBrood.Ripper
                 || mob instanceof NewBrood.Leaper) {

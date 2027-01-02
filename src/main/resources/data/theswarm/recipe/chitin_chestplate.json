@@ -6,11 +6,11 @@
     "CCC"
   ],
   "key": {
-    "C": {
-      "item": "theswarm:chitin_shard"
-    },
     "B": {
       "item": "theswarm:bio_core"
+    },
+    "C": {
+      "item": "theswarm:chitin_shard"
     }
   },
   "result": {

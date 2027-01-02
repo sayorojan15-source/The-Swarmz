@@ -38,8 +38,9 @@ public class Spitter extends SwarmMob implements RangedAttackMob {
 
     void spitAt(Vec3 aim) {
         AcidGlob glob = new AcidGlob(level(), this);
-        double dx = aim.x - getX();
-        double dz = aim.z - getZ();
+        glob.setPos(Anchors.muzzle(this, Anchors.first(this, "mouth")));
+        double dx = aim.x - glob.getX();
+        double dz = aim.z - glob.getZ();
         double dy = aim.y - glob.getY();
         double lift = Math.sqrt(dx * dx + dz * dz) * 0.12;
         glob.shoot(dx, dy + lift, dz, 1.2F, 4.0F);

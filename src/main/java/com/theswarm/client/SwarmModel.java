@@ -133,6 +133,7 @@ public class SwarmModel<T extends Entity> extends HierarchicalModel<T> {
             if (cannon != null) cannon.xRot += Mth.sin(age * 0.06F + i) * 0.04F - Math.max(0, strike) * 0.3F;
         }
         podAndShip(age);
+        if (entity instanceof com.theswarm.entity.NewBrood.Ripper) slither(age, swing, amount, strike);
         if (entity instanceof com.theswarm.entity.NewBrood.Bloater bloater) {
             ModelPart sac = find("body");
             if (sac != null) {
@@ -320,6 +321,29 @@ public class SwarmModel<T extends Entity> extends HierarchicalModel<T> {
     private static float ease(float t) {
         t = Mth.clamp(t, 0, 1);
         return t * t * (3 - 2 * t);
+    }
+
+    /** A wave running from head to sting, quicker and wider the faster it goes. */
+    private void slither(float age, float swing, float amount, float strike) {
+        float phase = swing * 1.3F + age * 0.09F;
+        float size = 0.25F + amount * 0.45F;
+        ModelPart body = find("body");
+        if (body != null) {
+            body.yRot = Mth.sin(phase) * size * 0.5F;
+            body.x += Mth.cos(phase) * size * 1.5F;
+            // rears back, then lunges
+            body.z -= Math.max(0, strike) * 2.5F;
+        }
+        String path = "tail";
+        String[] rest = {"/tail2", "/tail3", "/tail4", "/sting"};
+        for (int i = 0; i <= rest.length; i++) {
+            ModelPart segment = find(path);
+            if (segment == null) return;
+            segment.resetPose();
+            segment.yRot = Mth.sin(phase - (i + 1) * 1.25F) * size * (i == 0 ? 0.9F : 1.5F);
+            if (i == 0) segment.x += Mth.cos(phase) * size * 1.5F;
+            if (i < rest.length) path += rest[i];
+        }
     }
 
     private void wyrm(Sunderwyrm wyrm, float age, float flinch) {

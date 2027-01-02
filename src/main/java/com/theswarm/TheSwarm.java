@@ -51,6 +51,9 @@ public class TheSwarm {
     }
 
     private void attributes(EntityAttributeCreationEvent event) {
+        event.put(Registry.HOWLER.get(), com.theswarm.entity.NewBrood.Howler.attributes().build());
+        event.put(Registry.LASHER.get(), com.theswarm.entity.NewBrood.Lasher.attributes().build());
+        event.put(Registry.CORRODER.get(), com.theswarm.entity.NewBrood.Corroder.attributes().build());
         event.put(Registry.BROODMOTHER.get(), com.theswarm.entity.NewBrood.Broodmother.attributes().build());
         event.put(Registry.RAZORWING.get(), com.theswarm.entity.NewBrood.Razorwing.attributes().build());
         event.put(Registry.SHIELDBACK.get(), com.theswarm.entity.NewBrood.Shieldback.attributes().build());
@@ -82,6 +85,9 @@ public class TheSwarm {
     private void creativeTab(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(Registry.SKITTERLING_EGG.get());
+            event.accept(Registry.HOWLER_EGG.get());
+            event.accept(Registry.LASHER_EGG.get());
+            event.accept(Registry.CORRODER_EGG.get());
             event.accept(Registry.BROODMOTHER_EGG.get());
             event.accept(Registry.RAZORWING_EGG.get());
             event.accept(Registry.SHIELDBACK_EGG.get());

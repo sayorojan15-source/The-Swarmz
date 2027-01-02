@@ -21,6 +21,11 @@ import net.minecraft.world.level.Level;
 
 /** Shared behaviour of the walking swarm creatures. */
 public abstract class SwarmMob extends Monster {
+    @Override
+    public boolean canBeAffected(net.minecraft.world.effect.MobEffectInstance effect) {
+        return !effect.is(net.minecraft.world.effect.MobEffects.POISON) && super.canBeAffected(effect);
+    }
+
     protected SwarmMob(EntityType<? extends Monster> type, Level level) {
         super(type, level);
         // water does not put them off

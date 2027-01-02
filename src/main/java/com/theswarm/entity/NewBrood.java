@@ -54,6 +54,7 @@ public final class NewBrood {
         if (wave >= 1) {
             pool.add(Registry.LEAPER.get());
             pool.add(Registry.SPORE_DRIFTER.get());
+            pool.add(Registry.CORRODER.get());
         }
         if (wave >= 2) {
             pool.add(Registry.BLOATER.get());
@@ -61,11 +62,13 @@ public final class NewBrood {
             pool.add(Registry.BROODTENDER.get());
             pool.add(Registry.RAZORWING.get());
             pool.add(Registry.SHIELDBACK.get());
+            pool.add(Registry.LASHER.get());
         }
         if (wave >= 3) {
             pool.add(Registry.GOREHORN.get());
             pool.add(Registry.TUNNELMAW.get());
             pool.add(Registry.SPINECASTER.get());
+            pool.add(Registry.HOWLER.get());
         }
         if (wave >= 4) {
             pool.add(Registry.OVERMIND.get());
@@ -469,7 +472,7 @@ public final class NewBrood {
             }
             LivingEntity target = getTarget();
             if (target != null && tickCount % 50 == 25 && distanceToSqr(target) < 400 && getSensing().hasLineOfSight(target)) {
-                Vec3 from = position().add(0, getBbHeight() * 0.6, 0);
+                Vec3 from = Anchors.first(this, "mouth");
                 Vec3 line = target.getEyePosition().subtract(from);
                 for (int i = 1; i <= 20; i++) {
                     Vec3 p = from.add(line.scale(i / 20.0));
@@ -577,8 +580,9 @@ public final class NewBrood {
         void spitAt(Vec3 aim) {
             AcidGlob web = new AcidGlob(level(), this);
             web.setItem(new ItemStack(Items.COBWEB));
-            double dx = aim.x - getX();
-            double dz = aim.z - getZ();
+            web.setPos(Anchors.muzzle(this, Anchors.first(this, "mouth")));
+            double dx = aim.x - web.getX();
+            double dz = aim.z - web.getZ();
             web.shoot(dx, aim.y - web.getY() + Math.sqrt(dx * dx + dz * dz) * 0.12, dz, 1.2F, 3.0F);
             level().addFreshEntity(web);
             playSound(SoundEvents.LLAMA_SPIT, 1.0F, 1.4F);
@@ -602,8 +606,10 @@ public final class NewBrood {
             for (int i = -1; i <= 1; i++) {
                 AcidGlob glob = new AcidGlob(level(), this);
                 glob.setItem(new ItemStack(Items.BONE));
-                double dx = aim.x - getX();
-                double dz = aim.z - getZ();
+                java.util.List<Vec3> guns = Anchors.points(this, "gun");
+                if (!guns.isEmpty()) glob.setPos(Anchors.muzzle(this, guns.get(Math.floorMod(i, guns.size()))));
+                double dx = aim.x - glob.getX();
+                double dz = aim.z - glob.getZ();
                 double flat = Math.sqrt(dx * dx + dz * dz);
                 // the outer two land to either side, so sidestepping is not enough
                 glob.shoot(dx - dz * i * 0.14, aim.y - glob.getY() + flat * 0.12, dz + dx * i * 0.14, 1.25F, 1.0F);
@@ -709,5 +715,134 @@ public final class NewBrood {
         @Override protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.TURTLE_HURT; }
         @Override protected SoundEvent getDeathSound() { return SoundEvents.TURTLE_DEATH; }
         @Override public float getVoicePitch() { return 0.8F; }
+    }
+
+    /** Screams the swarm into a frenzy and leaves its prey reeling in the dark. */
+    public static class Howler extends SwarmMob implements Insect {
+        public Howler(EntityType<? extends Howler> type, Level level) {
+            super(type, level);
+            xpReward = 20;
+        }
+
+        public static AttributeSupplier.Builder attributes() {
+            return stats(40, 0.28, 5, 3);
+        }
+
+        @Override
+        public void aiStep() {
+            super.aiStep();
+            if (!(level() instanceof ServerLevel server) || !isAlive() || tickCount % 160 != 80) return;
+            LivingEntity target = getTarget();
+            if (target == null || distanceToSqr(target) > 24 * 24) return;
+            playSound(SoundEvents.WARDEN_ROAR, 2.0F, 1.5F);
+            animateAttack();
+            // the scream spreads out from the jaws as widening rings
+            Vec3 mouth = Anchors.first(this, "mouth");
+            for (int ring = 1; ring <= 3; ring++) {
+                for (int i = 0; i < 28; i++) {
+                    double angle = i * Math.PI / 14;
+                    server.sendParticles(ParticleTypes.CLOUD, mouth.x + Math.cos(angle) * ring * 1.6, mouth.y,
+                            mouth.z + Math.sin(angle) * ring * 1.6, 1, 0, 0, 0, 0);
+                }
+            }
+            for (SwarmMob kin : server.getEntitiesOfClass(SwarmMob.class, getBoundingBox().inflate(16), LivingEntity::isAlive)) {
+                kin.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 100, 1));
+            }
+            for (net.minecraft.world.entity.player.Player player : server.getEntitiesOfClass(
+                    net.minecraft.world.entity.player.Player.class, getBoundingBox().inflate(12))) {
+                if (player.isCreative() || player.isSpectator()) continue;
+                player.addEffect(new MobEffectInstance(MobEffects.DARKNESS, 80, 0));
+                player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 60, 1));
+            }
+        }
+
+        @Override protected SoundEvent getAmbientSound() { return SoundEvents.RAVAGER_AMBIENT; }
+        @Override protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.GOAT_SCREAMING_HURT; }
+        @Override protected SoundEvent getDeathSound() { return SoundEvents.GOAT_SCREAMING_DEATH; }
+        @Override public float getVoicePitch() { return 0.6F; }
+    }
+
+    /** Whips out its tongue and drags distant prey into reach. */
+    public static class Lasher extends SwarmMob implements Insect {
+        private int cooldown = 40;
+
+        public Lasher(EntityType<? extends Lasher> type, Level level) {
+            super(type, level);
+            xpReward = 20;
+        }
+
+        public static AttributeSupplier.Builder attributes() {
+            return stats(45, 0.23, 7, 5);
+        }
+
+        @Override
+        public void aiStep() {
+            super.aiStep();
+            if (!(level() instanceof ServerLevel server) || !isAlive() || --cooldown > 0) return;
+            LivingEntity target = getTarget();
+            if (target == null || distanceToSqr(target) < 16 || distanceToSqr(target) > 14 * 14
+                    || !getSensing().hasLineOfSight(target)) return;
+            cooldown = 100;
+            getLookControl().setLookAt(target, 60, 60);
+            Vec3 mouth = Anchors.first(this, "mouth");
+            Vec3 line = target.position().add(0, target.getBbHeight() * 0.5, 0).subtract(mouth);
+            for (int i = 0; i <= 24; i++) {
+                Vec3 p = mouth.add(line.scale(i / 24.0));
+                server.sendParticles(new net.minecraft.core.particles.DustParticleOptions(
+                        new org.joml.Vector3f(0.62F, 0.22F, 0.3F), 1.6F), p.x, p.y, p.z, 2, 0.02, 0.02, 0.02, 0);
+            }
+            if (target.hurt(damageSources().mobAttack(this), 3.0F)) {
+                Vec3 pull = position().subtract(target.position()).normalize();
+                target.setDeltaMovement(pull.x * 1.1, 0.42, pull.z * 1.1);
+                target.hurtMarked = true;
+            }
+            playSound(SoundEvents.FROG_TONGUE, 2.0F, 0.6F);
+            animateAttack();
+        }
+
+        @Override protected SoundEvent getAmbientSound() { return SoundEvents.FROG_AMBIENT; }
+        @Override protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.FROG_HURT; }
+        @Override protected SoundEvent getDeathSound() { return SoundEvents.FROG_DEATH; }
+        @Override public float getVoicePitch() { return 0.4F; }
+    }
+
+    /** Blistered with acid, it leaves pools behind it as it hunts. */
+    public static class Corroder extends SwarmMob implements Insect {
+        public Corroder(EntityType<? extends Corroder> type, Level level) {
+            super(type, level);
+            xpReward = 18;
+        }
+
+        public static AttributeSupplier.Builder attributes() {
+            return stats(55, 0.19, 6, 6);
+        }
+
+        @Override
+        public void aiStep() {
+            super.aiStep();
+            if (!level().isClientSide && isAlive() && getTarget() != null && onGround() && tickCount % 60 == 0) {
+                pool(1.4F, 100);
+            }
+        }
+
+        @Override
+        public void die(DamageSource source) {
+            super.die(source);
+            if (!level().isClientSide) pool(3.0F, 160);
+        }
+
+        private void pool(float radius, int ticks) {
+            AreaEffectCloud acid = new AreaEffectCloud(level(), getX(), getY(), getZ());
+            acid.setRadius(radius);
+            acid.setDuration(ticks);
+            acid.setWaitTime(10);
+            acid.addEffect(new MobEffectInstance(MobEffects.POISON, 60, 1));
+            level().addFreshEntity(acid);
+        }
+
+        @Override protected SoundEvent getAmbientSound() { return SoundEvents.SLIME_SQUISH; }
+        @Override protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.SPIDER_HURT; }
+        @Override protected SoundEvent getDeathSound() { return SoundEvents.SPIDER_DEATH; }
+        @Override public float getVoicePitch() { return 0.7F; }
     }
 }
