@@ -65,6 +65,22 @@ public final class SwarmRenderers {
         public RenderType renderType() {
             return type;
         }
+
+        /** The lights breathe, each creature out of step with the next, and flare when it strikes or is hit. */
+        @Override
+        public void render(PoseStack pose, MultiBufferSource buffers, int light, T mob, float swing, float amount,
+                float partial, float age, float headYaw, float headPitch) {
+            if (mob.isInvisible()) return;
+            float level = 0.72F + 0.28F * Mth.sin(age * 0.13F + mob.getId());
+            if (mob.hurtTime > 0 || mob instanceof com.theswarm.entity.SwarmMob swarm && swarm.attackProgress(partial) > 0) {
+                level = 1;
+            }
+            // and gutter out as it dies
+            if (mob.deathTime > 0) level *= Math.max(0, 1 - mob.deathTime / 16.0F) * (mob.deathTime % 4 < 2 ? 1 : 0.4F);
+            int shade = (int) (255 * level);
+            getParentModel().renderToBuffer(pose, buffers.getBuffer(type), 15728640, OverlayTexture.NO_OVERLAY,
+                    0xFF000000 | shade << 16 | shade << 8 | shade);
+        }
     }
 
     /** While cloaked only a faint shimmer and the eyes can be seen. */
