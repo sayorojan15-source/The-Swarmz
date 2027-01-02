@@ -41,6 +41,16 @@ public final class Registry {
             BlockBehaviour.Properties.of().strength(0.8F).sound(SoundType.SLIME_BLOCK).mapColor(MapColor.COLOR_PURPLE));
     public static final DeferredItem<BlockItem> HIVE_FLESH_ITEM = ITEMS.registerSimpleBlockItem(HIVE_FLESH);
 
+    public static final DeferredHolder<EntityType<?>, EntityType<NewBrood.Harrower>> HARROWER = ENTITIES.register("harrower",
+            () -> EntityType.Builder.<NewBrood.Harrower>of(NewBrood.Harrower::new, MobCategory.MONSTER).sized(2.2F, 1.1F).clientTrackingRange(8).build("harrower"));
+    public static final DeferredItem<DeferredSpawnEggItem> HARROWER_EGG = ITEMS.register("harrower_spawn_egg",
+            () -> new DeferredSpawnEggItem(HARROWER, 0x2E0D11, 0x6EB428, new Item.Properties()));
+
+    public static final DeferredHolder<EntityType<?>, EntityType<NewBrood.Needlewing>> NEEDLEWING = ENTITIES.register("needlewing",
+            () -> EntityType.Builder.<NewBrood.Needlewing>of(NewBrood.Needlewing::new, MobCategory.MONSTER).sized(0.8F, 0.8F).clientTrackingRange(8).build("needlewing"));
+    public static final DeferredItem<DeferredSpawnEggItem> NEEDLEWING_EGG = ITEMS.register("needlewing_spawn_egg",
+            () -> new DeferredSpawnEggItem(NEEDLEWING, 0x5A2430, 0xFFE08C, new Item.Properties()));
+
     public static final DeferredHolder<EntityType<?>, EntityType<NewBrood.Howler>> HOWLER = ENTITIES.register("howler",
             () -> EntityType.Builder.<NewBrood.Howler>of(NewBrood.Howler::new, MobCategory.MONSTER).sized(1.2F, 1.6F).clientTrackingRange(8).build("howler"));
     public static final DeferredItem<DeferredSpawnEggItem> HOWLER_EGG = ITEMS.register("howler_spawn_egg",
@@ -72,7 +82,7 @@ public final class Registry {
             () -> new DeferredSpawnEggItem(SHIELDBACK, 0x421622, 0x8E6064, new Item.Properties()));
 
     public static final DeferredHolder<EntityType<?>, EntityType<NewBrood.Ripper>> RIPPER = ENTITIES.register("ripper",
-            () -> EntityType.Builder.<NewBrood.Ripper>of(NewBrood.Ripper::new, MobCategory.MONSTER).sized(0.7F, 0.7F).clientTrackingRange(8).build("ripper"));
+            () -> EntityType.Builder.<NewBrood.Ripper>of(NewBrood.Ripper::new, MobCategory.MONSTER).sized(0.6F, 0.5F).clientTrackingRange(8).build("ripper"));
     public static final DeferredItem<DeferredSpawnEggItem> RIPPER_EGG = ITEMS.register("ripper_spawn_egg",
             () -> new DeferredSpawnEggItem(RIPPER, 0x421622, 0xD6C8A4, new Item.Properties()));
 

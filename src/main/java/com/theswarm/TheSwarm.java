@@ -28,6 +28,7 @@ public class TheSwarm {
 
     public TheSwarm(IEventBus bus, ModContainer container) {
         Arsenal.MATERIALS.register(bus);
+        Particles.TYPES.register(bus);
         Registry.BLOCKS.register(bus);
         bus.addListener(Arsenal::creativeTab);
         NeoForge.EVENT_BUS.addListener(Arsenal::onDrops);
@@ -51,6 +52,8 @@ public class TheSwarm {
     }
 
     private void attributes(EntityAttributeCreationEvent event) {
+        event.put(Registry.HARROWER.get(), com.theswarm.entity.NewBrood.Harrower.attributes().build());
+        event.put(Registry.NEEDLEWING.get(), com.theswarm.entity.NewBrood.Needlewing.attributes().build());
         event.put(Registry.HOWLER.get(), com.theswarm.entity.NewBrood.Howler.attributes().build());
         event.put(Registry.LASHER.get(), com.theswarm.entity.NewBrood.Lasher.attributes().build());
         event.put(Registry.CORRODER.get(), com.theswarm.entity.NewBrood.Corroder.attributes().build());
@@ -85,6 +88,8 @@ public class TheSwarm {
     private void creativeTab(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(Registry.SKITTERLING_EGG.get());
+            event.accept(Registry.HARROWER_EGG.get());
+            event.accept(Registry.NEEDLEWING_EGG.get());
             event.accept(Registry.HOWLER_EGG.get());
             event.accept(Registry.LASHER_EGG.get());
             event.accept(Registry.CORRODER_EGG.get());

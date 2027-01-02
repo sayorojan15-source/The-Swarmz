@@ -138,7 +138,10 @@ public final class HordeDirector {
         double distance = mob.distanceTo(player);
         double side = slot % 2 == 0 ? 1 : -1;
         double fan = side * ((slot / 2) % 5) * 0.28;
-        if (mob instanceof NewBrood.Lasher) {
+        if (mob instanceof NewBrood.Harrower || mob instanceof NewBrood.Needlewing) {
+            // flyers fight their own way once they are close
+            mob.order(distance > 18 ? at(level, prey, horde.bearing + fan, 8) : null, 1.2, false);
+        } else if (mob instanceof NewBrood.Lasher) {
             // holds at tongue's length
             mob.order(distance > 13 ? at(level, prey, horde.bearing + fan, 10) : null, 1.15, false);
         } else if (mob instanceof Spitter) {

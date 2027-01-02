@@ -38,10 +38,10 @@ public class AcidGlob extends ThrowableItemProjectile {
     protected void onHitEntity(EntityHitResult result) {
         super.onHitEntity(result);
         Entity target = result.getEntity();
-        if (target.hurt(damageSources().thrown(this, getOwner()), 5.0F) && target instanceof LivingEntity living) {
+        if (target.hurt(damageSources().thrown(this, getOwner()), getItem().is(Items.ARROW) ? 2.0F : 5.0F) && target instanceof LivingEntity living) {
             if (getItem().is(Items.COBWEB)) {
                 living.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SLOWDOWN, 80, 3));
-            } else if (!getItem().is(Items.BONE)) {
+            } else if (!getItem().is(Items.BONE) && !getItem().is(Items.ARROW)) {
                 living.addEffect(new MobEffectInstance(MobEffects.POISON, 60, 0));
             }
         }
@@ -51,7 +51,18 @@ public class AcidGlob extends ThrowableItemProjectile {
     protected void onHit(HitResult result) {
         super.onHit(result);
         if (level() instanceof ServerLevel server) {
-            server.sendParticles(ParticleTypes.ITEM_SLIME, getX(), getY(), getZ(), 20, 0.2, 0.2, 0.2, 0.1);
+            server.sendParticles(com.theswarm.Particles.SPLASH.get(), getX(), getY() + 0.15, getZ(), 2, 0.05, 0.05, 0.05, 0);
+            server.sendParticles(com.theswarm.Particles.ICHOR.get(), getX(), getY() + 0.1, getZ(), 10, 0.25, 0.15, 0.25, 0.05);
+            if (getItem().is(Items.FERMENTED_SPIDER_EYE)) {
+                // a spore bomb bursts into a lingering cloud
+                net.minecraft.world.entity.AreaEffectCloud cloud = new net.minecraft.world.entity.AreaEffectCloud(level(), getX(), getY(), getZ());
+                cloud.setRadius(2.2F);
+                cloud.setDuration(80);
+                cloud.setWaitTime(5);
+                cloud.addEffect(new MobEffectInstance(MobEffects.POISON, 60, 0));
+                level().addFreshEntity(cloud);
+                server.sendParticles(com.theswarm.Particles.SPORE.get(), getX(), getY() + 0.5, getZ(), 30, 1.0, 0.5, 1.0, 0.02);
+            }
             discard();
         }
     }

@@ -1,5 +1,6 @@
 package com.theswarm.client;
 
+import com.theswarm.Particles;
 import com.theswarm.TheSwarm;
 import com.theswarm.entity.AcidGlob;
 import com.theswarm.entity.Anchors;
@@ -41,9 +42,6 @@ public final class CreatureEffects {
     private CreatureEffects() {}
 
     private static final double RANGE = 56;
-    private static final DustParticleOptions ICHOR = dust(0.62F, 0.95F, 0.16F, 1.2F);
-    private static final DustParticleOptions GORE = dust(0.34F, 0.05F, 0.1F, 1.5F);
-    private static final DustParticleOptions MIND = dust(0.72F, 0.28F, 0.9F, 1.1F);
     private static final DustParticleOptions SILK = dust(0.9F, 0.9F, 0.92F, 1.0F);
     private static final DustParticleOptions SHARD = dust(0.84F, 0.78F, 0.63F, 0.9F);
     private static final Map<Entity, Boolean> AIRBORNE = new WeakHashMap<>();
@@ -69,7 +67,7 @@ public final class CreatureEffects {
     private static void trail(Level level, AcidGlob glob) {
         boolean web = glob.getItem().is(Items.COBWEB);
         boolean spine = glob.getItem().is(Items.BONE);
-        DustParticleOptions colour = web ? SILK : spine ? SHARD : ICHOR;
+        ParticleOptions colour = web ? SILK : spine ? SHARD : Particles.ICHOR.get();
         Vec3 back = glob.getDeltaMovement().scale(-0.33);
         for (int i = 0; i < 3; i++) {
             level.addParticle(colour, glob.getX() + back.x * i, glob.getY() + 0.1 + back.y * i, glob.getZ() + back.z * i, 0, 0, 0);
@@ -87,18 +85,21 @@ public final class CreatureEffects {
         float height = mob.getBbHeight();
 
         if (mob.deathTime == 1) {
-            burst(level, mob, GORE, (int) (22 + width * 22), width, 0.9);
-            burst(level, mob, ICHOR, (int) (10 + width * 12), width, 0.9);
-            burst(level, mob, ParticleTypes.ITEM_SLIME, (int) (8 + width * 10), width, 0.8);
+            // comes apart: wet chunks arcing out, a spray of ichor and a splash at the centre
+            burst(level, mob, Particles.GORE.get(), (int) (14 + width * 16), width, 1.1);
+            burst(level, mob, Particles.ICHOR.get(), (int) (12 + width * 12), width, 1.0);
+            burst(level, mob, Particles.SPLASH.get(), (int) (2 + width * 2), width * 0.5F, 0.2);
         } else if (mob.deathTime == 18) {
             burst(level, mob, ParticleTypes.LARGE_SMOKE, (int) (6 + width * 8), width, 0.6);
+            burst(level, mob, Particles.SPORE.get(), (int) (6 + width * 6), width, 0.2);
         }
         if (mob.deathTime > 0) return;
 
-        // struck: a spurt of ichor
+        // struck: ichor sprays back from the wound
         if (mob.hurtTime == 9) {
-            burst(level, mob, ICHOR, (int) (6 + width * 5), width * 0.6F, 0.6);
-            burst(level, mob, GORE, (int) (4 + width * 4), width * 0.6F, 0.5);
+            burst(level, mob, Particles.SPLASH.get(), 1, width * 0.4F, 0.0);
+            burst(level, mob, Particles.ICHOR.get(), (int) (5 + width * 5), width * 0.6F, 0.9);
+            burst(level, mob, Particles.GORE.get(), (int) (2 + width * 2), width * 0.6F, 0.6);
         }
 
         if (mob instanceof Infiltrator) return;
@@ -107,12 +108,12 @@ public final class CreatureEffects {
         List<Vec3> lights = Anchors.points(mob, "glow");
         if (!lights.isEmpty() && random.nextInt(12) == 0) {
             Vec3 light = lights.get(random.nextInt(lights.size()));
-            level.addParticle(ICHOR, light.x, light.y, light.z, 0, 0.02, 0);
+            level.addParticle(Particles.ICHOR.get(), light.x, light.y, light.z, 0, 0.02, 0);
         }
 
         if (mob.tickCount == 2) {
             ground(level, mob, (int) (14 + width * 14), width);
-            burst(level, mob, GORE, (int) (6 + width * 8), width, 0.5);
+            burst(level, mob, Particles.GORE.get(), (int) (6 + width * 8), width, 0.5);
         }
 
         if (mob.isInvisible()) {
@@ -158,71 +159,74 @@ public final class CreatureEffects {
         // slaver from the jaws
         if (random.nextInt(14) == 0) {
             Vec3 jaws = Anchors.first(mob, "mouth");
-            level.addParticle(ICHOR, jaws.x, jaws.y - 0.05, jaws.z, 0, -0.05, 0);
+            level.addParticle(Particles.ICHOR.get(), jaws.x, jaws.y - 0.05, jaws.z, 0, -0.05, 0);
         }
 
         if (mob instanceof NewBrood.Overmind) {
             Vec3 brain = Anchors.first(mob, "core");
-            for (int i = 0; i < 2; i++) {
-                double angle = mob.tickCount * 0.18 + i * Math.PI;
-                level.addParticle(MIND, brain.x + Math.cos(angle) * 0.9, brain.y + Math.sin(angle * 0.7) * 0.4,
-                        brain.z + Math.sin(angle) * 0.9, 0, 0, 0);
+            if (mob.tickCount % 2 == 0) {
+                // sparks arcing in towards the mind
+                double angle = random.nextDouble() * Math.PI * 2;
+                double out = 1.2 + random.nextDouble() * 0.5;
+                double up = random.nextDouble() - 0.3;
+                level.addParticle(Particles.MIND.get(), brain.x + Math.cos(angle) * out, brain.y + up,
+                        brain.z + Math.sin(angle) * out, -Math.cos(angle) * 0.07, -up * 0.05, -Math.sin(angle) * 0.07);
             }
-            if (random.nextInt(4) == 0) level.addParticle(ParticleTypes.WITCH, brain.x, brain.y + 0.5, brain.z, 0, 0, 0);
-        } else if (mob instanceof NewBrood.SporeDrifter) {
-            if (random.nextInt(2) == 0) drift(level, mob, ParticleTypes.SPORE_BLOSSOM_AIR);
-            if (random.nextInt(6) == 0) drift(level, mob, ICHOR);
+        } else if (mob instanceof NewBrood.SporeDrifter || mob instanceof NewBrood.Harrower) {
+            if (random.nextInt(3) == 0) drift(level, mob, Particles.SPORE.get());
+            if (random.nextInt(8) == 0) drift(level, mob, Particles.ICHOR.get());
         } else if (mob instanceof NewBrood.Bloater bloater) {
             // bubbles faster the closer it is to bursting
             int bubbles = (int) (bloater.swell() * 5);
-            for (int i = 0; i < bubbles; i++) drift(level, mob, i % 2 == 0 ? ICHOR : ParticleTypes.ITEM_SLIME);
+            for (int i = 0; i < bubbles; i++) drift(level, mob, i % 2 == 0 ? Particles.ICHOR.get() : Particles.SPLASH.get());
         } else if (mob instanceof NewBrood.Broodtender) {
-            double angle = mob.tickCount * 0.12;
-            level.addParticle(ICHOR, mob.getX() + Math.cos(angle) * 1.2, mob.getY() + 0.3, mob.getZ() + Math.sin(angle) * 1.2, 0, 0.05, 0);
+            // the odd spore lifting off its sacs
+            if (!lights.isEmpty() && random.nextInt(6) == 0) {
+                Vec3 sac = lights.get(random.nextInt(lights.size()));
+                level.addParticle(Particles.SPORE.get(), sac.x, sac.y, sac.z, 0, 0.03, 0);
+            }
         } else if (mob instanceof NewBrood.Broodmother) {
             if (random.nextInt(3) == 0) drift(level, mob, ParticleTypes.ITEM_SLIME);
         } else if (mob instanceof Spitter && !(mob instanceof NewBrood.Snarer) && !(mob instanceof NewBrood.Spinecaster)) {
             if (random.nextInt(4) == 0) {
                 Vec3 jaws = Anchors.first(mob, "mouth");
-                level.addParticle(ParticleTypes.ITEM_SLIME, jaws.x, jaws.y, jaws.z, 0, 0, 0);
+                level.addParticle(Particles.ICHOR.get(), jaws.x, jaws.y, jaws.z, 0, 0, 0);
             }
         } else if (mob instanceof Broodheart) {
-            // a ring of spores on every beat
+            // spores gushing upwards on every beat
             if (mob.tickCount % 30 == 0) {
-                for (int i = 0; i < 24; i++) {
-                    double angle = i * Math.PI / 12;
-                    level.addParticle(GORE, mob.getX() + Math.cos(angle) * 1.8, mob.getY() + 0.3, mob.getZ() + Math.sin(angle) * 1.8, 0, 0, 0);
+                for (int i = 0; i < 18; i++) {
+                    level.addParticle(Particles.SPORE.get(), mob.getX() + (random.nextDouble() - 0.5), mob.getY() + height * 0.8,
+                            mob.getZ() + (random.nextDouble() - 0.5), (random.nextDouble() - 0.5) * 0.18,
+                            0.08 + random.nextDouble() * 0.12, (random.nextDouble() - 0.5) * 0.18);
                 }
             }
-            if (random.nextInt(3) == 0) drift(level, mob, ParticleTypes.SPORE_BLOSSOM_AIR);
         } else if (flying && speed > 0.04) {
             // streaks off the wingtips during a dive
-            for (Vec3 tip : Anchors.points(mob, "wing")) level.addParticle(GORE, tip.x, tip.y, tip.z, 0, 0, 0);
+            for (Vec3 tip : Anchors.points(mob, "wing")) level.addParticle(ParticleTypes.CLOUD, tip.x, tip.y, tip.z, 0, 0, 0);
         }
     }
 
-    /** Raking arcs where each claw comes through, or a snapping bite for those without any. */
+    /** A slash sprite where each claw comes through, or a snapping bite for those without any. */
     private static void slash(Level level, LivingEntity mob) {
         List<Vec3> claws = Anchors.points(mob, "claw");
-        double reach = 0.25 + mob.getBbWidth() * 0.25;
         double heading = Math.toRadians(mob.yBodyRot + 90);
-        boolean bite = claws.isEmpty();
-        for (Vec3 claw : bite ? List.of(Anchors.first(mob, "mouth")) : claws) {
-            for (int rake = -1; rake <= 1; rake++) {
-                for (int i = 0; i <= 5; i++) {
-                    double sweep = (i / 5.0 - 0.5) * 1.6;
-                    double forward = Math.cos(sweep) * reach;
-                    double across = Math.sin(sweep) * reach;
-                    level.addParticle(rake == 0 ? SHARD : GORE,
-                            claw.x + Math.cos(heading) * forward - Math.sin(heading) * across,
-                            claw.y + rake * 0.12 - sweep * 0.25,
-                            claw.z + Math.sin(heading) * forward + Math.cos(heading) * across, 0, 0, 0);
-                }
+        double dx = Math.cos(heading);
+        double dz = Math.sin(heading);
+        double reach = 0.15 + mob.getBbWidth() * 0.2;
+        for (Vec3 claw : claws.isEmpty() ? List.of(Anchors.first(mob, "mouth")) : claws) {
+            // bigger creatures leave more of them, fanned out
+            int rakes = mob.getBbWidth() >= 1.5F ? 3 : 1;
+            for (int i = 0; i < rakes; i++) {
+                double up = (i - (rakes - 1) / 2.0) * 0.35;
+                level.addParticle(Particles.CLAW_SLASH.get(), claw.x + dx * reach, claw.y + up, claw.z + dz * reach,
+                        dx * 0.12, -0.03, dz * 0.12);
             }
-        }
-        if (mob.getBbWidth() >= 1.5F) {
-            Vec3 front = Anchors.first(mob, "mouth");
-            level.addParticle(ParticleTypes.SWEEP_ATTACK, front.x, front.y, front.z, 0, 0, 0);
+            for (int i = 0; i < 3; i++) {
+                level.addParticle(Particles.GORE.get(), claw.x + dx * reach, claw.y, claw.z + dz * reach,
+                        dx * 0.15 + (level.random.nextDouble() - 0.5) * 0.15, level.random.nextDouble() * 0.15,
+                        dz * 0.15 + (level.random.nextDouble() - 0.5) * 0.15);
+            }
         }
     }
 

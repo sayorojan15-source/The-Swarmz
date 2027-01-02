@@ -6,11 +6,11 @@
     " G "
   ],
   "key": {
-    "U": {
-      "item": "minecraft:sugar"
-    },
     "G": {
       "item": "minecraft:glass_bottle"
+    },
+    "U": {
+      "item": "minecraft:sugar"
     },
     "C": {
       "item": "theswarm:chitin_shard"

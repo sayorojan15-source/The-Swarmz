@@ -72,7 +72,7 @@ public final class SwarmCommands {
                     ServerLevel level = c.getSource().getLevel();
                     Vec3 at = c.getSource().getPosition();
                     int i = 0;
-                    for (var type : java.util.List.of(Registry.HOWLER.get(), Registry.LASHER.get(), Registry.CORRODER.get(), Registry.BROODMOTHER.get(), Registry.RAZORWING.get(), Registry.SHIELDBACK.get(), Registry.RIPPER.get(), Registry.LEAPER.get(), Registry.GOREHORN.get(), Registry.BLOATER.get(), Registry.TUNNELMAW.get(), Registry.OVERMIND.get(), Registry.SPORE_DRIFTER.get(), Registry.BROODTENDER.get(), Registry.SNARER.get(), Registry.SPINECASTER.get())) {
+                    for (var type : java.util.List.of(Registry.HARROWER.get(), Registry.NEEDLEWING.get(), Registry.HOWLER.get(), Registry.LASHER.get(), Registry.CORRODER.get(), Registry.BROODMOTHER.get(), Registry.RAZORWING.get(), Registry.SHIELDBACK.get(), Registry.RIPPER.get(), Registry.LEAPER.get(), Registry.GOREHORN.get(), Registry.BLOATER.get(), Registry.TUNNELMAW.get(), Registry.OVERMIND.get(), Registry.SPORE_DRIFTER.get(), Registry.BROODTENDER.get(), Registry.SNARER.get(), Registry.SPINECASTER.get())) {
                         type.spawn(level, net.minecraft.core.BlockPos.containing(at.x + 10 + (i % 2) * 4, at.y + 1, at.z + (i - 5) * 2.5),
                                 net.minecraft.world.entity.MobSpawnType.COMMAND);
                         i++;

@@ -32,6 +32,8 @@ public final class ClientSetup {
         event.registerLayerDefinition(SwarmRenderers.layer("veilstalker"), Geometry::veilstalker);
         event.registerLayerDefinition(SwarmRenderers.layer("hybrid_growths"), Geometry::hybrid_growths);
         event.registerLayerDefinition(SwarmRenderers.layer("meteor"), Geometry::meteor);
+        event.registerLayerDefinition(SwarmRenderers.layer("harrower"), Geometry::harrower);
+        event.registerLayerDefinition(SwarmRenderers.layer("needlewing"), Geometry::needlewing);
         event.registerLayerDefinition(SwarmRenderers.layer("howler"), Geometry::howler);
         event.registerLayerDefinition(SwarmRenderers.layer("lasher"), Geometry::lasher);
         event.registerLayerDefinition(SwarmRenderers.layer("corroder"), Geometry::corroder);
@@ -52,6 +54,8 @@ public final class ClientSetup {
 
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(Registry.HARROWER.get(), c -> new SwarmRenderers.Creature<>(c, "harrower", 1.3F));
+        event.registerEntityRenderer(Registry.NEEDLEWING.get(), c -> new SwarmRenderers.Creature<>(c, "needlewing", 0.4F));
         event.registerEntityRenderer(Registry.HOWLER.get(), c -> new SwarmRenderers.Creature<>(c, "howler", 0.8F));
         event.registerEntityRenderer(Registry.LASHER.get(), c -> new SwarmRenderers.Creature<>(c, "lasher", 0.9F));
         event.registerEntityRenderer(Registry.CORRODER.get(), c -> new SwarmRenderers.Creature<>(c, "corroder", 1.0F));

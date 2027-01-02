@@ -55,6 +55,7 @@ public final class NewBrood {
             pool.add(Registry.LEAPER.get());
             pool.add(Registry.SPORE_DRIFTER.get());
             pool.add(Registry.CORRODER.get());
+            pool.add(Registry.NEEDLEWING.get());
         }
         if (wave >= 2) {
             pool.add(Registry.BLOATER.get());
@@ -69,6 +70,7 @@ public final class NewBrood {
             pool.add(Registry.TUNNELMAW.get());
             pool.add(Registry.SPINECASTER.get());
             pool.add(Registry.HOWLER.get());
+            pool.add(Registry.HARROWER.get());
         }
         if (wave >= 4) {
             pool.add(Registry.OVERMIND.get());
@@ -738,12 +740,12 @@ public final class NewBrood {
             animateAttack();
             // the scream spreads out from the jaws as widening rings
             Vec3 mouth = Anchors.first(this, "mouth");
-            for (int ring = 1; ring <= 3; ring++) {
-                for (int i = 0; i < 28; i++) {
-                    double angle = i * Math.PI / 14;
-                    server.sendParticles(ParticleTypes.CLOUD, mouth.x + Math.cos(angle) * ring * 1.6, mouth.y,
-                            mouth.z + Math.sin(angle) * ring * 1.6, 1, 0, 0, 0, 0);
-                }
+            Vec3 ahead = Vec3.directionFromRotation(0, yBodyRot);
+            for (int i = 0; i < 18; i++) {
+                Vec3 way = ahead.yRot((random.nextFloat() - 0.5F) * 1.4F);
+                // a count of zero sends the offsets as a velocity
+                server.sendParticles(com.theswarm.Particles.SCREAM.get(), mouth.x, mouth.y, mouth.z, 0,
+                        way.x, (random.nextDouble() - 0.5) * 0.25, way.z, 0.3 + random.nextDouble() * 0.35);
             }
             for (SwarmMob kin : server.getEntitiesOfClass(SwarmMob.class, getBoundingBox().inflate(16), LivingEntity::isAlive)) {
                 kin.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 100, 1));
@@ -844,5 +846,162 @@ public final class NewBrood {
         @Override protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.SPIDER_HURT; }
         @Override protected SoundEvent getDeathSound() { return SoundEvents.SPIDER_DEATH; }
         @Override public float getVoicePitch() { return 0.7F; }
+    }
+
+    /** A broad-winged bomber that stays high and rains spore sacs on whatever is below. */
+    public static class Harrower extends Floater {
+        public Harrower(EntityType<? extends Harrower> type, Level level) {
+            super(type, level);
+            xpReward = 35;
+        }
+
+        public static AttributeSupplier.Builder attributes() {
+            return stats(50, 0.24, 5, 4).add(Attributes.FLYING_SPEED, 0.55);
+        }
+
+        @Override
+        protected void addAttackGoal() {
+            goalSelector.addGoal(3, new BombingRunGoal(this));
+        }
+
+        @Override protected SoundEvent getAmbientSound() { return SoundEvents.PHANTOM_AMBIENT; }
+        @Override protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.PHANTOM_HURT; }
+        @Override protected SoundEvent getDeathSound() { return SoundEvents.PHANTOM_DEATH; }
+        @Override public float getVoicePitch() { return 0.5F; }
+    }
+
+    /** Flies straight over the prey, lets a bomb go, carries on and comes round again. */
+    private static class BombingRunGoal extends Goal {
+        private final Harrower mob;
+        private double heading;
+        private int reload;
+
+        BombingRunGoal(Harrower mob) {
+            this.mob = mob;
+            this.heading = mob.getRandom().nextDouble() * Math.PI * 2;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            return mob.getTarget() != null && mob.getTarget().isAlive();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            LivingEntity target = mob.getTarget();
+            if (target == null) return;
+            double dx = target.getX() - mob.getX();
+            double dz = target.getZ() - mob.getZ();
+            double flat = Math.sqrt(dx * dx + dz * dz);
+            // once well past, turn back towards them from a fresh angle
+            if (flat > 14) heading = Math.atan2(dz, dx) + (mob.getRandom().nextDouble() - 0.5) * 0.6;
+            mob.getMoveControl().setWantedPosition(mob.getX() + Math.cos(heading) * 8, target.getY() + 9,
+                    mob.getZ() + Math.sin(heading) * 8, 1.2);
+            if (reload > 0) reload--;
+            if (reload == 0 && flat < 3.5 && mob.getY() > target.getY() + 4) {
+                reload = 50;
+                AcidGlob bomb = new AcidGlob(mob.level(), mob);
+                bomb.setItem(new ItemStack(Items.FERMENTED_SPIDER_EYE));
+                bomb.setPos(mob.getX(), mob.getY() - 0.2, mob.getZ());
+                bomb.setDeltaMovement(dx * 0.04, -0.2, dz * 0.04);
+                mob.level().addFreshEntity(bomb);
+                mob.playSound(SoundEvents.LLAMA_SPIT, 1.5F, 0.5F);
+                mob.animateAttack();
+            }
+        }
+    }
+
+    /** A darting wasp that strafes around its prey and stitches it with needles. */
+    public static class Needlewing extends Floater {
+        private int reload = 30;
+        private int burst;
+
+        public Needlewing(EntityType<? extends Needlewing> type, Level level) {
+            super(type, level);
+            xpReward = 10;
+        }
+
+        public static AttributeSupplier.Builder attributes() {
+            return stats(12, 0.36, 2, 0).add(Attributes.FLYING_SPEED, 1.0);
+        }
+
+        @Override
+        protected void addAttackGoal() {
+            goalSelector.addGoal(3, new StrafeGoal(this));
+        }
+
+        @Override
+        public void aiStep() {
+            super.aiStep();
+            if (level().isClientSide || !isAlive()) return;
+            LivingEntity target = getTarget();
+            if (burst == 0) {
+                if (--reload <= 0 && target != null && distanceToSqr(target) < 18 * 18 && getSensing().hasLineOfSight(target)) {
+                    burst = 3;
+                    reload = 55 + random.nextInt(30);
+                }
+                return;
+            }
+            if (tickCount % 4 != 0) return;
+            burst--;
+            if (target == null) return;
+            AcidGlob needle = new AcidGlob(level(), this);
+            needle.setItem(new ItemStack(Items.ARROW));
+            needle.setPos(Anchors.muzzle(this, Anchors.first(this, "mouth")));
+            double dx = target.getX() - needle.getX();
+            double dz = target.getZ() - needle.getZ();
+            needle.shoot(dx, target.getY(0.5) - needle.getY() + Math.sqrt(dx * dx + dz * dz) * 0.07, dz, 1.6F, 5.0F);
+            level().addFreshEntity(needle);
+            playSound(SoundEvents.CROSSBOW_SHOOT, 0.7F, 1.8F);
+            animateAttack();
+        }
+
+        @Override protected SoundEvent getAmbientSound() { return SoundEvents.BEE_LOOP_AGGRESSIVE; }
+        @Override protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.BEE_HURT; }
+        @Override protected SoundEvent getDeathSound() { return SoundEvents.BEE_DEATH; }
+        @Override public float getVoicePitch() { return 0.7F; }
+    }
+
+    /** Never holds still: jinks from side to side of its prey. */
+    private static class StrafeGoal extends Goal {
+        private final SwarmMob mob;
+        private double angle, height = 3;
+        private int time;
+
+        StrafeGoal(SwarmMob mob) {
+            this.mob = mob;
+            this.angle = mob.getRandom().nextDouble() * Math.PI * 2;
+            setFlags(EnumSet.of(Flag.MOVE, Flag.LOOK));
+        }
+
+        @Override
+        public boolean canUse() {
+            return mob.getTarget() != null && mob.getTarget().isAlive();
+        }
+
+        @Override
+        public boolean requiresUpdateEveryTick() {
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            LivingEntity target = mob.getTarget();
+            if (target == null) return;
+            mob.getLookControl().setLookAt(target, 40, 40);
+            if (--time <= 0) {
+                time = 12 + mob.getRandom().nextInt(16);
+                angle += (mob.getRandom().nextBoolean() ? 1 : -1) * (0.6 + mob.getRandom().nextDouble());
+                height = 2 + mob.getRandom().nextDouble() * 3;
+            }
+            mob.getMoveControl().setWantedPosition(target.getX() + Math.cos(angle) * 7, target.getY() + height,
+                    target.getZ() + Math.sin(angle) * 7, 1.6);
+        }
     }
 }

@@ -6,11 +6,11 @@
     "S  "
   ],
   "key": {
-    "S": {
-      "item": "minecraft:stick"
-    },
     "B": {
       "item": "theswarm:bio_core"
+    },
+    "S": {
+      "item": "minecraft:stick"
     },
     "C": {
       "item": "theswarm:chitin_shard"

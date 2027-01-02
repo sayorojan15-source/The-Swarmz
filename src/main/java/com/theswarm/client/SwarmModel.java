@@ -144,7 +144,10 @@ public class SwarmModel<T extends Entity> extends HierarchicalModel<T> {
                 sac.zScale *= grow;
             }
         }
-        if (entity instanceof SwarmMob mob && !(entity instanceof Sunderwyrm)) life(mob, pace, amount, age, strike, heavy);
+        if (entity instanceof SwarmMob mob && !(entity instanceof Sunderwyrm)) {
+            life(mob, pace, amount, age, strike, heavy);
+            flourish(mob, amount, age, strike, attack, heavy);
+        }
     }
 
     private void legs(float pace, float amount, boolean insect, boolean heavy, boolean airborne) {
@@ -291,6 +294,105 @@ public class SwarmModel<T extends Entity> extends HierarchicalModel<T> {
         }
     }
 
+    /** Weight behind each blow, recoil, fidgets, and the habits particular to each strain. */
+    private void flourish(SwarmMob mob, float amount, float age, float strike, float attack, boolean heavy) {
+        ModelPart body = find("body");
+        if (body == null || mob.deathTime > 0) return;
+        ModelPart head = find("body/head");
+        ModelPart jaw = head == null ? null : child(head, "jaw");
+        ModelPart tail = find("tail") != null ? find("tail") : find("body/tail");
+        float calm = 1 - amount;
+        float burst = attack > 0 ? Mth.sin(attack * Mth.PI) : 0;
+        float flinch = mob.hurtTime > 0 ? Mth.sin(mob.hurtTime / 10.0F * Mth.PI) : 0;
+
+        // coils back on the wind-up, then throws its whole weight into the blow
+        body.z -= strike * (heavy ? 1.6F : 2.6F);
+        body.y += Math.max(0, -strike) * 1.4F;
+        // knocked back when hit
+        body.z += flinch * 2.0F;
+        body.zRot += Mth.sin(age * 2.2F) * flinch * 0.12F;
+        if (tail != null) tail.xRot -= flinch * 0.35F - Math.max(0, -strike) * 0.3F;
+        // shifts its weight while waiting, and now and then shakes itself
+        body.x += Mth.sin(age * 0.045F + mob.getId()) * 0.6F * calm;
+        float fidget = (age + mob.getId() * 37) % 170;
+        if (fidget < 16 && attack == 0) {
+            float s = Mth.sin(fidget / 16 * Mth.PI) * calm;
+            body.zRot += Mth.sin(fidget * 2.1F) * 0.08F * s;
+            if (head != null) head.zRot += Mth.sin(fidget * 2.1F + 1.6F) * 0.22F * s;
+            if (jaw != null) jaw.xRot += 0.4F * s;
+        } else if (fidget > 90 && fidget < 110) {
+            ModelPart leg = find("leg_0_left");
+            if (leg != null) leg.zRot -= Math.abs(Mth.sin((fidget - 90) * 0.47F)) * 0.25F * calm;
+        }
+
+        if (mob instanceof com.theswarm.entity.NewBrood.Howler && head != null) {
+            // head thrown back, jaws as wide as they go
+            head.xRot -= burst * 0.9F;
+            head.zRot += Mth.sin(age * 3) * burst * 0.08F;
+            if (jaw != null) jaw.xRot += burst * 1.1F;
+        } else if (mob instanceof com.theswarm.entity.NewBrood.Lasher && head != null) {
+            head.z -= burst * 4;
+            if (jaw != null) jaw.xRot += burst * 0.9F;
+        } else if (mob instanceof com.theswarm.entity.NewBrood.Gorehorn && head != null) {
+            // lowers its horns as it picks up speed
+            head.xRot += amount * 0.45F;
+        } else if (mob instanceof com.theswarm.entity.NewBrood.Leaper && !mob.onGround()) {
+            body.xRot += 0.45F;
+            for (int i = 0; i < 2; i++) {
+                ModelPart arm = find("body/arm_" + SIDES[i]);
+                if (arm != null) arm.xRot -= 1.3F;
+            }
+        } else if (mob instanceof com.theswarm.entity.Veilstalker stalker && stalker.isCloaked()) {
+            // prowls low to the ground
+            body.y += 1.8F;
+            body.xRot += 0.16F;
+            if (head != null) head.xRot -= 0.16F;
+        }
+
+        if (mob instanceof com.theswarm.entity.NewBrood.Floater || mob instanceof com.theswarm.entity.Gloomwing) {
+            body.y += Mth.sin(age * 0.11F + mob.getId()) * 1.3F;
+            body.xRot += amount * 0.2F;
+            // nothing to stand on, so the limbs hang and sway
+            for (int i = 0; i < 2; i++) {
+                for (int pair = 0; pair < 2; pair++) {
+                    ModelPart leg = find("leg_" + pair + "_" + SIDES[i]);
+                    if (leg != null) {
+                        leg.resetPose();
+                        leg.xRot += 0.3F + Mth.sin(age * 0.13F + pair * 2 + i) * 0.22F + amount * 0.5F;
+                    }
+                }
+                ModelPart claw = find("body/claw_" + SIDES[i]);
+                if (claw != null) claw.zRot += Mth.sin(age * 0.17F + i * 3) * 0.18F;
+            }
+        }
+        if (mob instanceof com.theswarm.entity.NewBrood.Needlewing) {
+            for (int i = 0; i < 2; i++) {
+                float side = i == 0 ? 1 : -1;
+                ModelPart wing = find("body/wing_" + SIDES[i]);
+                if (wing != null) wing.zRot += Mth.sin(age * 2.3F) * 0.55F * side;
+                ModelPart rear = find("body/hindwing_" + SIDES[i]);
+                if (rear != null) rear.zRot += Mth.sin(age * 2.3F + 1.8F) * 0.75F * side;
+            }
+            // the abdomen curls under to fire
+            if (tail != null) tail.xRot -= burst * 0.7F;
+        } else if (mob instanceof com.theswarm.entity.NewBrood.Harrower) {
+            // long, slow strokes, not the flutter of the small ones
+            for (int i = 0; i < 2; i++) {
+                float side = i == 0 ? 1 : -1;
+                ModelPart wing = find("body/wing_" + SIDES[i]);
+                if (wing == null) continue;
+                wing.resetPose();
+                wing.zRot += Mth.sin(age * 0.2F) * 0.38F * side;
+                ModelPart tip = child(wing, "wingtip_" + SIDES[i]);
+                if (tip != null) {
+                    tip.resetPose();
+                    tip.zRot += Mth.sin(age * 0.2F - 1.1F) * 0.4F * side;
+                }
+            }
+            body.y += Mth.cos(age * 0.2F) * 1.5F;
+        }
+    }
+
     private void curl(float amount, ModelPart head, ModelPart tail) {
         for (int i = 0; i < 2; i++) {
             ModelPart arm = find("body/arm_" + SIDES[i]);
@@ -334,15 +436,13 @@ public class SwarmModel<T extends Entity> extends HierarchicalModel<T> {
             // rears back, then lunges
             body.z -= Math.max(0, strike) * 2.5F;
         }
-        String path = "tail";
-        String[] rest = {"/tail2", "/tail3", "/tail4", "/sting"};
-        for (int i = 0; i <= rest.length; i++) {
-            ModelPart segment = find(path);
+        String[] chain = {"tail", "tail/tail2", "tail/tail2/sting"};
+        for (int i = 0; i < chain.length; i++) {
+            ModelPart segment = find(chain[i]);
             if (segment == null) return;
             segment.resetPose();
-            segment.yRot = Mth.sin(phase - (i + 1) * 1.25F) * size * (i == 0 ? 0.9F : 1.5F);
+            segment.yRot = Mth.sin(phase - (i + 1) * 1.25F) * size * (i == 0 ? 1.1F : 2.0F);
             if (i == 0) segment.x += Mth.cos(phase) * size * 1.5F;
-            if (i < rest.length) path += rest[i];
         }
     }
 
