@@ -18,6 +18,7 @@ public final class Particles {
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> MIND = simple("mind");
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SCREAM = simple("scream");
     public static final DeferredHolder<ParticleType<?>, SimpleParticleType> SPLASH = simple("splash");
+    public static final DeferredHolder<ParticleType<?>, SimpleParticleType> GLARE = simple("glare");
 
     private static DeferredHolder<ParticleType<?>, SimpleParticleType> simple(String name) {
         return TYPES.register(name, () -> new SimpleParticleType(false));

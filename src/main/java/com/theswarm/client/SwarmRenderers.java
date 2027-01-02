@@ -71,7 +71,7 @@ public final class SwarmRenderers {
         public void render(PoseStack pose, MultiBufferSource buffers, int light, T mob, float swing, float amount,
                 float partial, float age, float headYaw, float headPitch) {
             if (mob.isInvisible()) return;
-            float level = 0.72F + 0.28F * Mth.sin(age * 0.13F + mob.getId());
+            float level = 0.86F + 0.14F * Mth.sin(age * 0.13F + mob.getId());
             if (mob.hurtTime > 0 || mob instanceof com.theswarm.entity.SwarmMob swarm && swarm.attackProgress(partial) > 0) {
                 level = 1;
             }

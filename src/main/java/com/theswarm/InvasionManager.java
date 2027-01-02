@@ -45,6 +45,7 @@ public final class InvasionManager {
             case InvasionData.OMEN -> {
                 if (now >= data.nextTime) {
                     data.podsLaunched = 0;
+                    Waves.reset(data);
                     data.nextTime = now;
                     setPhase(level, data, InvasionData.INVASION);
                     announce(level, "The hive fleet is overhead. Pods incoming!", SoundEvents.ENDER_DRAGON_GROWL);
@@ -52,7 +53,7 @@ public final class InvasionManager {
                     sound(level, SoundEvents.WARDEN_HEARTBEAT, 2.0F, 0.6F);
                 }
             }
-            case InvasionData.INVASION -> tickInvasion(level, data, now);
+            case InvasionData.INVASION -> Waves.tick(level, data, now);
             case InvasionData.REPRIEVE -> {
                 if (now >= data.nextTime) startOmen(level, data);
             }
@@ -90,31 +91,17 @@ public final class InvasionManager {
     }
 
     public static int podsThisWave(InvasionData data) {
-        return SwarmConfig.FIRST_WAVE_PODS.get() + data.wave * 3;
+        return SwarmConfig.FIRST_WAVE_PODS.get() + data.wave * 3 + Math.max(0, data.defenders - 1) * 2;
     }
 
-    private static void tickInvasion(ServerLevel level, InvasionData data, long now) {
-        if (data.podsLaunched < podsThisWave(data)) {
-            if (now >= data.nextTime && launchPod(level, data)) {
-                data.nextTime = now + SwarmConfig.POD_INTERVAL.get();
-                data.setDirty();
-                sync(level);
-            }
-        } else if (data.pods.isEmpty() && data.hearts.isEmpty()) {
-            data.wave++;
-            data.nextTime = now + SwarmConfig.REPRIEVE_DAYS.get() * 24000L;
-            setPhase(level, data, InvasionData.REPRIEVE);
-            announce(level, "Every Broodheart is dead. The fleet withdraws... for now.", SoundEvents.UI_TOAST_CHALLENGE_COMPLETE);
-        }
-    }
-
-    private static boolean launchPod(ServerLevel level, InvasionData data) {
+    static boolean launchPod(ServerLevel level, InvasionData data) {
         List<ServerPlayer> players = level.players().stream().filter(p -> !p.isSpectator()).toList();
         if (players.isEmpty()) return false;
         RandomSource random = level.random;
         ServerPlayer player = players.get(random.nextInt(players.size()));
         for (int attempt = 0; attempt < 8; attempt++) {
-            double angle = random.nextDouble() * Math.PI * 2;
+            // a surge comes down together, on one side
+            double angle = data.surgeAngle + (random.nextDouble() - 0.5) * 0.9;
             double dist = 32 + random.nextDouble() * 40;
             double cx = player.getX();
             double cz = player.getZ();
@@ -183,7 +170,7 @@ public final class InvasionManager {
         sync(level.getServer().overworld());
     }
 
-    private static void sync(ServerLevel overworld) {
+    static void sync(ServerLevel overworld) {
         PacketDistributor.sendToPlayersInDimension(overworld, state(InvasionData.get(overworld)));
     }
 
@@ -199,7 +186,7 @@ public final class InvasionManager {
         PacketDistributor.sendToPlayer(player, state(InvasionData.get(player.serverLevel())));
     }
 
-    private static void announce(ServerLevel level, String text, SoundEvent sound) {
+    static void announce(ServerLevel level, String text, SoundEvent sound) {
         for (ServerPlayer player : level.players()) {
             player.sendSystemMessage(Component.literal(text).withStyle(ChatFormatting.DARK_RED, ChatFormatting.BOLD));
         }

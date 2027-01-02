@@ -21,6 +21,14 @@ public class InvasionData extends SavedData {
 
     public int phase = CALM;
     public int wave = 0;
+    // the shape of the wave in progress
+    public int doctrine = -1;
+    public int lastDoctrine = -1;
+    public int surge;
+    public int defenders = 1;
+    public long lullUntil;
+    public long lullStart;
+    public double surgeAngle;
     /** Ships shot down by sky lances; bringing down a whole fleet wins. */
     public int shipsDown;
     public long lanceReady;
@@ -55,6 +63,13 @@ public class InvasionData extends SavedData {
         InvasionData d = new InvasionData();
         d.phase = tag.getInt("phase");
         d.wave = tag.getInt("wave");
+        d.doctrine = tag.contains("doctrine") ? tag.getInt("doctrine") : -1;
+        d.lastDoctrine = tag.contains("lastDoctrine") ? tag.getInt("lastDoctrine") : -1;
+        d.surge = tag.getInt("surge");
+        d.defenders = Math.max(1, tag.getInt("defenders"));
+        d.lullUntil = tag.getLong("lullUntil");
+        d.lullStart = tag.getLong("lullStart");
+        d.surgeAngle = tag.getDouble("surgeAngle");
         d.shipsDown = tag.getInt("shipsDown");
         d.lanceReady = tag.getLong("lanceReady");
         d.podsLaunched = tag.getInt("podsLaunched");
@@ -83,6 +98,13 @@ public class InvasionData extends SavedData {
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         tag.putInt("phase", phase);
         tag.putInt("wave", wave);
+        tag.putInt("doctrine", doctrine);
+        tag.putInt("lastDoctrine", lastDoctrine);
+        tag.putInt("surge", surge);
+        tag.putInt("defenders", defenders);
+        tag.putLong("lullUntil", lullUntil);
+        tag.putLong("lullStart", lullStart);
+        tag.putDouble("surgeAngle", surgeAngle);
         tag.putInt("shipsDown", shipsDown);
         tag.putLong("lanceReady", lanceReady);
         tag.putInt("podsLaunched", podsLaunched);

@@ -6,20 +6,20 @@
     " SF"
   ],
   "key": {
-    "S": {
-      "item": "minecraft:stick"
+    "F": {
+      "item": "minecraft:flint_and_steel"
     },
     "B": {
       "item": "theswarm:bio_core"
     },
+    "C": {
+      "item": "theswarm:chitin_shard"
+    },
     "I": {
       "item": "minecraft:iron_ingot"
     },
-    "F": {
-      "item": "minecraft:flint_and_steel"
-    },
-    "C": {
-      "item": "theswarm:chitin_shard"
+    "S": {
+      "item": "minecraft:stick"
     }
   },
   "result": {

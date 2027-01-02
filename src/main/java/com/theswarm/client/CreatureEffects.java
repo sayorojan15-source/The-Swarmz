@@ -122,6 +122,16 @@ public final class CreatureEffects {
             return;
         }
 
+        // eyes that smear red light behind them as they charge
+        boolean rushing = mob.position().distanceToSqr(mob.xOld, mob.yOld, mob.zOld) > 0.004;
+        if (rushing || (mob.tickCount + mob.getId()) % 7 == 0) {
+            List<Vec3> eyes = Anchors.points(mob, "eye");
+            for (int i = 0; i < Math.min(2, eyes.size()); i++) {
+                Vec3 eye = eyes.get(i);
+                level.addParticle(Particles.GLARE.get(), eye.x, eye.y, eye.z, 0, 0, 0);
+            }
+        }
+
         if (mob instanceof SwarmMob swarm) {
             float swing = swarm.attackProgress(0);
             if (swing > 0.46F && swing < 0.54F) slash(level, mob);

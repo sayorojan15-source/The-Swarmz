@@ -149,6 +149,7 @@ public class DropPod extends Entity {
         if (!carriesHeart && data.wave >= 2) {
             Registry.REAVER.get().spawn(level, center.above(), MobSpawnType.EVENT);
         }
+        if (!carriesHeart) com.theswarm.Waves.reinforce(level, center, data);
         data.setDirty();
         discard();
     }

@@ -33,11 +33,14 @@ public final class InvasionBar {
             BAR.setProgress(Mth.clamp((data.nextTime - level.getGameTime()) / 1200.0F, 0, 1));
         } else {
             int pods = InvasionManager.podsThisWave(data);
-            BAR.setName(Component.literal("Wave " + (data.wave + 1) + "  |  Pods " + data.podsLaunched + "/" + pods
-                    + "  |  Broodhearts " + data.hearts.size() + "  |  Ships destroyed " + data.shipsDown + "/"
+            String stage = data.lullUntil > 0
+                    ? "Next surge in " + Math.max(0, (data.lullUntil - level.getGameTime()) / 20) + "s"
+                    : "Surge " + Math.min(data.surge + 1, Waves.surges(data)) + "/" + Waves.surges(data);
+            BAR.setName(Component.literal("Wave " + (data.wave + 1) + ": " + Waves.name(data) + "  |  " + stage
+                    + "  |  Broodhearts " + data.hearts.size() + "  |  Ships " + data.shipsDown + "/"
                     + InvasionManager.MAX_SHIPS));
-            // the bar is what is left of the fleet as a whole
-            BAR.setProgress(Mth.clamp(1 - data.shipsDown / (float) InvasionManager.MAX_SHIPS, 0, 1));
+            // fills as the wave lands
+            BAR.setProgress(Mth.clamp(data.podsLaunched / (float) pods, 0, 1));
         }
         here.forEach(BAR::addPlayer);
     }

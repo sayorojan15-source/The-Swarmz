@@ -26,6 +26,7 @@ public final class SwarmParticles {
         add(event, Particles.MIND.get(),       new Style(0.12F, 18, 0.0F, 0.90F, -0.4F, true, false));
         add(event, Particles.SCREAM.get(),     new Style(0.40F, 12, 0.0F, 0.96F, 2.2F, true, false));
         add(event, Particles.SPLASH.get(),     new Style(0.35F, 8, 0.0F, 0.80F, 1.0F, true, false));
+        add(event, Particles.GLARE.get(),      new Style(0.09F, 8, 0.0F, 0.80F, -0.9F, true, false));
     }
 
     private record Style(float size, int life, float gravity, float drag, float grow, boolean glow, boolean solid) {}
