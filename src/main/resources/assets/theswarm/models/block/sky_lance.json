@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:block/cube_bottom_top",
+  "textures": {
+    "top": "theswarm:block/sky_lance_top",
+    "side": "theswarm:block/sky_lance_side",
+    "bottom": "theswarm:block/sky_lance_side"
+  }
+}

@@ -47,5 +47,14 @@
   "entity.theswarm.snarer": "Snarer",
   "item.theswarm.snarer_spawn_egg": "Snarer Spawn Egg",
   "entity.theswarm.spinecaster": "Spinecaster",
-  "item.theswarm.spinecaster_spawn_egg": "Spinecaster Spawn Egg"
+  "item.theswarm.spinecaster_spawn_egg": "Spinecaster Spawn Egg",
+  "item.theswarm.chitin_shard": "Chitin Shard",
+  "item.theswarm.bio_core": "Bio Core",
+  "item.theswarm.chitin_helmet": "Chitin Helmet",
+  "item.theswarm.chitin_chestplate": "Chitin Carapace",
+  "item.theswarm.chitin_leggings": "Chitin Leggings",
+  "item.theswarm.chitin_boots": "Chitin Boots",
+  "item.theswarm.scythe_blade": "Scythe Blade",
+  "item.theswarm.cleansing_flamer": "Cleansing Flamer",
+  "block.theswarm.sky_lance": "Sky Lance"
 }

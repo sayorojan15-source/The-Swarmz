@@ -1,0 +1,29 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "II ",
+    "CBI",
+    " SF"
+  ],
+  "key": {
+    "B": {
+      "item": "theswarm:bio_core"
+    },
+    "F": {
+      "item": "minecraft:flint_and_steel"
+    },
+    "S": {
+      "item": "minecraft:stick"
+    },
+    "I": {
+      "item": "minecraft:iron_ingot"
+    },
+    "C": {
+      "item": "theswarm:chitin_shard"
+    }
+  },
+  "result": {
+    "id": "theswarm:cleansing_flamer",
+    "count": 1
+  }
+}

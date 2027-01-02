@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "CCC",
+    "C C",
+    "C C"
+  ],
+  "key": {
+    "C": {
+      "item": "theswarm:chitin_shard"
+    }
+  },
+  "result": {
+    "id": "theswarm:chitin_leggings",
+    "count": 1
+  }
+}

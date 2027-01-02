@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " CC",
+    " BC",
+    "S  "
+  ],
+  "key": {
+    "S": {
+      "item": "minecraft:stick"
+    },
+    "C": {
+      "item": "theswarm:chitin_shard"
+    },
+    "B": {
+      "item": "theswarm:bio_core"
+    }
+  },
+  "result": {
+    "id": "theswarm:scythe_blade",
+    "count": 1
+  }
+}
