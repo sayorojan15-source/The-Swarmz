@@ -20,6 +20,7 @@ public class MarchOnPreyGoal extends Goal {
     @Override
     public boolean canUse() {
         LivingEntity target = mob.getTarget();
+        if (mob.order() != null) return false;
         return target != null && target.isAlive() && mob.distanceToSqr(target) > START * START;
     }
 

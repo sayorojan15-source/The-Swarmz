@@ -23,11 +23,92 @@ import net.minecraft.world.level.Level;
 public abstract class SwarmMob extends Monster {
     protected SwarmMob(EntityType<? extends Monster> type, Level level) {
         super(type, level);
+        // water does not put them off
+        setPathfindingMalus(net.minecraft.world.level.pathfinder.PathType.WATER, 0.0F);
+        var step = getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.STEP_HEIGHT);
+        if (step != null && step.getBaseValue() < 1.05) step.setBaseValue(1.05);
+    }
+
+    // ---- orders from the horde, and getting past whatever is in the way
+
+    private net.minecraft.world.phys.Vec3 order;
+    private net.minecraft.world.phys.Vec3 lastSpot;
+    private double orderSpeed;
+    private boolean mustering;
+    private long orderedAt;
+    private int stuck;
+    private int climbing;
+
+    void order(net.minecraft.world.phys.Vec3 spot, double speed, boolean gathering) {
+        order = spot != null && flies() ? spot.add(0, 3, 0) : spot;
+        orderSpeed = speed;
+        mustering = gathering;
+        orderedAt = level().getGameTime();
+    }
+
+    /** Null when there is no order, including one the horde has stopped repeating. */
+    net.minecraft.world.phys.Vec3 order() {
+        return level().getGameTime() - orderedAt > 30 ? null : order;
+    }
+
+    double orderSpeed() {
+        return orderSpeed;
+    }
+
+    boolean mustering() {
+        return mustering && order() != null;
+    }
+
+    int stuck() {
+        return stuck;
+    }
+
+    @Override
+    public boolean onClimbable() {
+        return climbing > 0 && horizontalCollision || super.onClimbable();
+    }
+
+    @Override
+    public int getMaxFallDistance() {
+        return 10;
+    }
+
+    private boolean flies() {
+        return this instanceof Gloomwing || this instanceof NewBrood.Floater;
+    }
+
+    private void getUnstuck() {
+        if (climbing > 0) climbing--;
+        LivingEntity target = getTarget();
+        if (flies() || target == null || mustering()) return;
+        // the titans and scouts have their own ways of getting about
+        if (this instanceof Mawlock || this instanceof Sunderwyrm || this instanceof Colossus
+                || this instanceof Veilstalker || this instanceof Infiltrator) return;
+        // a wall between them and prey overhead: they climb over one another to reach it
+        if (horizontalCollision && target.getY() > getY() + 1.5 && getBbWidth() < 1.3F && tickCount % 5 == 0
+                && !level().getEntitiesOfClass(SwarmMob.class, getBoundingBox().inflate(0.35), e -> e != this).isEmpty()) {
+            setDeltaMovement(getDeltaMovement().x, 0.38, getDeltaMovement().z);
+        }
+        if (tickCount % 20 != 0) return;
+        boolean trying = horizontalCollision || !getNavigation().isDone() || !getSensing().hasLineOfSight(target);
+        boolean still = lastSpot != null && position().distanceToSqr(lastSpot) < 1.0;
+        lastSpot = position();
+        stuck = trying && still && distanceToSqr(target) > 9 ? stuck + 1 : 0;
+        if (stuck < 2) return;
+        if (getBbWidth() < 1.3F) {
+            climbing = 60;
+            if (onGround()) getJumpControl().jump();
+            // if climbing has not helped either, they start tearing at soft walls
+            if (stuck >= 5) smashWalls(1.5F);
+        } else {
+            smashWalls(3.0F);
+        }
     }
 
     @Override
     protected void registerGoals() {
         goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(2, new HordeGoal(this));
         goalSelector.addGoal(2, new MarchOnPreyGoal(this));
         addAttackGoal();
         goalSelector.addGoal(1, new BreachGoal(this));
@@ -76,6 +157,7 @@ public abstract class SwarmMob extends Monster {
     public void aiStep() {
         super.aiStep();
         if (attackTicks > 0) attackTicks--;
+        if (!level().isClientSide && isAlive()) getUnstuck();
     }
 
     protected void addStrollGoal() {

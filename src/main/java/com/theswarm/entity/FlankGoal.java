@@ -17,7 +17,7 @@ public class FlankGoal extends Goal {
     @Override
     public boolean canUse() {
         LivingEntity target = mob.getTarget();
-        if (target == null || !target.isAlive()) return false;
+        if (mob.order() != null || target == null || !target.isAlive()) return false;
         double d = mob.distanceToSqr(target);
         return d > 36 && d < 28 * 28;
     }

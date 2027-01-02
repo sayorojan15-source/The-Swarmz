@@ -26,6 +26,7 @@ public class BreachGoal extends Goal {
     public boolean canUse() {
         if (!(mob.level() instanceof ServerLevel level) || level.getGameTime() < nextLook) return false;
         nextLook = level.getGameTime() + 40;
+        if (mob.mustering()) return false;
         LivingEntity target = mob.getTarget();
         if (target == null || mob.getSensing().hasLineOfSight(target)) return false;
         if (!SwarmConfig.BULWARK_BREAKS_BLOCKS.get() || !level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING)) return false;

@@ -32,6 +32,7 @@ public class TheSwarm {
         bus.addListener(Arsenal::creativeTab);
         NeoForge.EVENT_BUS.addListener(Arsenal::onDrops);
         NeoForge.EVENT_BUS.addListener(InvasionBar::onLevelTick);
+        NeoForge.EVENT_BUS.addListener(com.theswarm.entity.HordeDirector::onLevelTick);
         Registry.ITEMS.register(bus);
         Registry.ENTITIES.register(bus);
         bus.addListener(this::attributes);
