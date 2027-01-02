@@ -28,6 +28,12 @@
   "item.theswarm.hybrid_villager_spawn_egg": "Brood Hybrid Spawn Egg",
   "entity.theswarm.hybrid_pillager": "Brood Marauder",
   "item.theswarm.hybrid_pillager_spawn_egg": "Brood Marauder Spawn Egg",
+  "entity.theswarm.broodmother": "Broodmother",
+  "item.theswarm.broodmother_spawn_egg": "Broodmother Spawn Egg",
+  "entity.theswarm.razorwing": "Razorwing",
+  "item.theswarm.razorwing_spawn_egg": "Razorwing Spawn Egg",
+  "entity.theswarm.shieldback": "Shieldback",
+  "item.theswarm.shieldback_spawn_egg": "Shieldback Spawn Egg",
   "entity.theswarm.ripper": "Ripper",
   "item.theswarm.ripper_spawn_egg": "Ripper Spawn Egg",
   "entity.theswarm.leaper": "Leaper",
@@ -56,5 +62,6 @@
   "item.theswarm.chitin_boots": "Chitin Boots",
   "item.theswarm.scythe_blade": "Scythe Blade",
   "item.theswarm.cleansing_flamer": "Cleansing Flamer",
+  "item.theswarm.adrenal_injector": "Adrenal Injector",
   "block.theswarm.sky_lance": "Sky Lance"
 }
