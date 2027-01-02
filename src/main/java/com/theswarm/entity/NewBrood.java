@@ -59,13 +59,18 @@ public final class NewBrood {
             pool.add(Registry.BLOATER.get());
             pool.add(Registry.SNARER.get());
             pool.add(Registry.BROODTENDER.get());
+            pool.add(Registry.RAZORWING.get());
+            pool.add(Registry.SHIELDBACK.get());
         }
         if (wave >= 3) {
             pool.add(Registry.GOREHORN.get());
             pool.add(Registry.TUNNELMAW.get());
             pool.add(Registry.SPINECASTER.get());
         }
-        if (wave >= 4) pool.add(Registry.OVERMIND.get());
+        if (wave >= 4) {
+            pool.add(Registry.OVERMIND.get());
+            pool.add(Registry.BROODMOTHER.get());
+        }
         int picks = wave >= 3 ? 2 : 1;
         for (int i = 0; i < picks; i++) {
             EntityType<? extends SwarmMob> type = pool.get(random.nextInt(pool.size()));
@@ -607,5 +612,102 @@ public final class NewBrood {
             playSound(SoundEvents.CROSSBOW_SHOOT, 1.5F, 0.5F);
             animateAttack();
         }
+    }
+
+    /** A bloated egg-layer. Rippers hatch from her as she walks, and more spill out when she dies. */
+    public static class Broodmother extends SwarmMob implements Insect {
+        private static final int BROOD_LIMIT = 8;
+
+        public Broodmother(EntityType<? extends Broodmother> type, Level level) {
+            super(type, level);
+            xpReward = 60;
+        }
+
+        public static AttributeSupplier.Builder attributes() {
+            return stats(110, 0.18, 8, 6).add(Attributes.KNOCKBACK_RESISTANCE, 0.8).add(Attributes.STEP_HEIGHT, 1.1);
+        }
+
+        @Override
+        public void aiStep() {
+            super.aiStep();
+            if (!(level() instanceof ServerLevel server) || !isAlive() || getTarget() == null || tickCount % 200 != 0) return;
+            if (server.getEntitiesOfClass(Ripper.class, getBoundingBox().inflate(16)).size() < BROOD_LIMIT) {
+                hatch(server, 2);
+            }
+        }
+
+        @Override
+        public void die(DamageSource source) {
+            super.die(source);
+            if (level() instanceof ServerLevel server) hatch(server, 5);
+        }
+
+        private void hatch(ServerLevel server, int count) {
+            for (int i = 0; i < count; i++) Registry.RIPPER.get().spawn(server, blockPosition().above(), MobSpawnType.MOB_SUMMONED);
+            playSound(SoundEvents.TURTLE_EGG_HATCH, 2.0F, 0.6F);
+            puff(this, ParticleTypes.ITEM_SLIME, 40, 1.2);
+        }
+
+        @Override protected SoundEvent getAmbientSound() { return SoundEvents.HOGLIN_AMBIENT; }
+        @Override protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.SPIDER_HURT; }
+        @Override protected SoundEvent getDeathSound() { return SoundEvents.SPIDER_DEATH; }
+        @Override public float getVoicePitch() { return 0.5F; }
+    }
+
+    /** A fast flying blade whose cuts keep bleeding. */
+    public static class Razorwing extends Floater {
+        public Razorwing(EntityType<? extends Razorwing> type, Level level) {
+            super(type, level);
+            xpReward = 14;
+        }
+
+        public static AttributeSupplier.Builder attributes() {
+            return stats(18, 0.34, 5, 0).add(Attributes.FLYING_SPEED, 0.9);
+        }
+
+        @Override
+        protected void addAttackGoal() {
+            goalSelector.addGoal(3, new DiveGoal(this));
+        }
+
+        @Override
+        public boolean doHurtTarget(Entity target) {
+            boolean hit = super.doHurtTarget(target);
+            if (hit && target instanceof LivingEntity living) {
+                living.addEffect(new MobEffectInstance(MobEffects.WITHER, 60, 0));
+            }
+            return hit;
+        }
+
+        @Override protected SoundEvent getAmbientSound() { return SoundEvents.PHANTOM_AMBIENT; }
+        @Override protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.PHANTOM_HURT; }
+        @Override protected SoundEvent getDeathSound() { return SoundEvents.PHANTOM_DEATH; }
+        @Override public float getVoicePitch() { return 1.8F; }
+    }
+
+    /** A living bunker. Arrows and other projectiles barely scratch it. */
+    public static class Shieldback extends SwarmMob implements Insect {
+        public Shieldback(EntityType<? extends Shieldback> type, Level level) {
+            super(type, level);
+            xpReward = 25;
+        }
+
+        public static AttributeSupplier.Builder attributes() {
+            return stats(60, 0.2, 7, 14).add(Attributes.KNOCKBACK_RESISTANCE, 0.9);
+        }
+
+        @Override
+        public boolean hurt(DamageSource source, float amount) {
+            if (source.is(net.minecraft.tags.DamageTypeTags.IS_PROJECTILE)) {
+                playSound(SoundEvents.SHIELD_BLOCK, 1.0F, 0.7F);
+                amount *= 0.2F;
+            }
+            return super.hurt(source, amount);
+        }
+
+        @Override protected SoundEvent getAmbientSound() { return SoundEvents.RAVAGER_AMBIENT; }
+        @Override protected SoundEvent getHurtSound(DamageSource source) { return SoundEvents.TURTLE_HURT; }
+        @Override protected SoundEvent getDeathSound() { return SoundEvents.TURTLE_DEATH; }
+        @Override public float getVoicePitch() { return 0.8F; }
     }
 }

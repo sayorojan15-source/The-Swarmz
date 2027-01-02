@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " C ",
+    " U ",
+    " G "
+  ],
+  "key": {
+    "C": {
+      "item": "theswarm:chitin_shard"
+    },
+    "U": {
+      "item": "minecraft:sugar"
+    },
+    "G": {
+      "item": "minecraft:glass_bottle"
+    }
+  },
+  "result": {
+    "id": "theswarm:adrenal_injector",
+    "count": 1
+  }
+}

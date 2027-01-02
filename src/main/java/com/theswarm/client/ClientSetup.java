@@ -32,6 +32,9 @@ public final class ClientSetup {
         event.registerLayerDefinition(SwarmRenderers.layer("veilstalker"), Geometry::veilstalker);
         event.registerLayerDefinition(SwarmRenderers.layer("hybrid_growths"), Geometry::hybrid_growths);
         event.registerLayerDefinition(SwarmRenderers.layer("meteor"), Geometry::meteor);
+        event.registerLayerDefinition(SwarmRenderers.layer("broodmother"), Geometry::broodmother);
+        event.registerLayerDefinition(SwarmRenderers.layer("razorwing"), Geometry::razorwing);
+        event.registerLayerDefinition(SwarmRenderers.layer("shieldback"), Geometry::shieldback);
         event.registerLayerDefinition(SwarmRenderers.layer("ripper"), Geometry::ripper);
         event.registerLayerDefinition(SwarmRenderers.layer("leaper"), Geometry::leaper);
         event.registerLayerDefinition(SwarmRenderers.layer("gorehorn"), Geometry::gorehorn);
@@ -46,6 +49,9 @@ public final class ClientSetup {
 
     @SubscribeEvent
     public static void renderers(EntityRenderersEvent.RegisterRenderers event) {
+        event.registerEntityRenderer(Registry.BROODMOTHER.get(), c -> new SwarmRenderers.Creature<>(c, "broodmother", 1.3F));
+        event.registerEntityRenderer(Registry.RAZORWING.get(), c -> new SwarmRenderers.Creature<>(c, "razorwing", 0.5F));
+        event.registerEntityRenderer(Registry.SHIELDBACK.get(), c -> new SwarmRenderers.Creature<>(c, "shieldback", 1.0F));
         event.registerEntityRenderer(Registry.RIPPER.get(), c -> new SwarmRenderers.Creature<>(c, "ripper", 0.35F));
         event.registerEntityRenderer(Registry.LEAPER.get(), c -> new SwarmRenderers.Creature<>(c, "leaper", 0.6F));
         event.registerEntityRenderer(Registry.GOREHORN.get(), c -> new SwarmRenderers.Creature<>(c, "gorehorn", 1.3F));

@@ -6,20 +6,20 @@
     "ORO"
   ],
   "key": {
-    "B": {
-      "item": "theswarm:bio_core"
-    },
     "I": {
       "item": "minecraft:iron_ingot"
     },
     "A": {
       "item": "minecraft:amethyst_shard"
     },
+    "O": {
+      "item": "minecraft:obsidian"
+    },
     "R": {
       "item": "minecraft:redstone_block"
     },
-    "O": {
-      "item": "minecraft:obsidian"
+    "B": {
+      "item": "theswarm:bio_core"
     }
   },
   "result": {

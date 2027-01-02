@@ -17,6 +17,8 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.InteractionResultHolder;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.entity.player.Player;
@@ -76,6 +78,9 @@ public final class Arsenal {
     public static final DeferredItem<Flamer> FLAMER = Registry.ITEMS.register("cleansing_flamer",
             () -> new Flamer(new Item.Properties().durability(600)));
 
+    public static final DeferredItem<Injector> INJECTOR = Registry.ITEMS.register("adrenal_injector",
+            () -> new Injector(new Item.Properties().stacksTo(16)));
+
     public static final DeferredBlock<SkyLance> SKY_LANCE = Registry.BLOCKS.register("sky_lance",
             () -> new SkyLance(BlockBehaviour.Properties.of().strength(3.5F, 12.0F).sound(SoundType.METAL)
                     .mapColor(MapColor.METAL).lightLevel(state -> 7)));
@@ -96,6 +101,7 @@ public final class Arsenal {
         event.accept(BOOTS.get());
         event.accept(SCYTHE.get());
         event.accept(FLAMER.get());
+        event.accept(INJECTOR.get());
         event.accept(SKY_LANCE_ITEM.get());
     }
 
@@ -188,6 +194,27 @@ public final class Arsenal {
                     if (server.getBlockState(centre).isSolid()) break;
                 }
             }
+        }
+    }
+
+    /** A shot of brood hormones: thirty seconds of speed and strength. */
+    public static class Injector extends Item {
+        public Injector(Properties properties) {
+            super(properties);
+        }
+
+        @Override
+        public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
+            ItemStack stack = player.getItemInHand(hand);
+            if (!level.isClientSide) {
+                player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, 600, 1));
+                player.addEffect(new MobEffectInstance(MobEffects.DAMAGE_BOOST, 600, 0));
+                player.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 160, 0));
+                level.playSound(null, player.blockPosition(), SoundEvents.BREWING_STAND_BREW, SoundSource.PLAYERS, 1.0F, 1.6F);
+                player.getCooldowns().addCooldown(this, 600);
+                if (!player.getAbilities().instabuild) stack.shrink(1);
+            }
+            return InteractionResultHolder.sidedSuccess(stack, level.isClientSide());
         }
     }
 
