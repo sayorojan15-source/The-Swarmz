@@ -27,7 +27,11 @@ public class TheSwarm {
     public static final String ID = "theswarm";
 
     public TheSwarm(IEventBus bus, ModContainer container) {
+        Arsenal.MATERIALS.register(bus);
         Registry.BLOCKS.register(bus);
+        bus.addListener(Arsenal::creativeTab);
+        NeoForge.EVENT_BUS.addListener(Arsenal::onDrops);
+        NeoForge.EVENT_BUS.addListener(InvasionBar::onLevelTick);
         Registry.ITEMS.register(bus);
         Registry.ENTITIES.register(bus);
         bus.addListener(this::attributes);

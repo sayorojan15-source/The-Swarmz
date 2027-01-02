@@ -21,6 +21,9 @@ public class InvasionData extends SavedData {
 
     public int phase = CALM;
     public int wave = 0;
+    /** Ships shot down by sky lances; bringing down a whole fleet wins. */
+    public int shipsDown;
+    public long lanceReady;
     public int podsLaunched = 0;
     /** Game time of the next phase change or pod launch. -1 = not yet rolled. */
     public long nextTime = -1;
@@ -52,6 +55,8 @@ public class InvasionData extends SavedData {
         InvasionData d = new InvasionData();
         d.phase = tag.getInt("phase");
         d.wave = tag.getInt("wave");
+        d.shipsDown = tag.getInt("shipsDown");
+        d.lanceReady = tag.getLong("lanceReady");
         d.podsLaunched = tag.getInt("podsLaunched");
         d.nextTime = tag.getLong("nextTime");
         for (Tag t : tag.getList("pods", Tag.TAG_INT_ARRAY)) d.pods.add(NbtUtils.loadUUID(t));
@@ -78,6 +83,8 @@ public class InvasionData extends SavedData {
     public CompoundTag save(CompoundTag tag, HolderLookup.Provider registries) {
         tag.putInt("phase", phase);
         tag.putInt("wave", wave);
+        tag.putInt("shipsDown", shipsDown);
+        tag.putLong("lanceReady", lanceReady);
         tag.putInt("podsLaunched", podsLaunched);
         tag.putLong("nextTime", nextTime);
         ListTag p = new ListTag();

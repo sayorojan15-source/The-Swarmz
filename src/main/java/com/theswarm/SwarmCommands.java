@@ -27,6 +27,7 @@ public final class SwarmCommands {
                     data.hearts.clear();
                     data.nextTime = -1;
                     data.wave = 0;
+                    data.shipsDown = 0;
                     InvasionManager.setPhase(level, data, InvasionData.CALM);
                     // push the next arrival out so it does not restart at once
                     data.nextTime = level.getGameTime() + SwarmConfig.REPRIEVE_DAYS.get() * 24000L;

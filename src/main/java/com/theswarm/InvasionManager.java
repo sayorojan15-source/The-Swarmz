@@ -64,8 +64,26 @@ public final class InvasionManager {
     /** The fleet grows with every pod launched and every wave survived. */
     public static int shipCount(InvasionData data) {
         if (data.phase != InvasionData.INVASION) return 0;
-        return Math.min(MAX_SHIPS, 3 + data.wave * 5 + data.podsLaunched / 2);
+        return Math.max(0, Math.min(MAX_SHIPS, 3 + data.wave * 5 + data.podsLaunched / 2) - data.shipsDown);
     }
+
+    /** Called after a sky lance hits: the fleet shrinks, and once all of it is gone the war is won. */
+    public static void shipsHit(ServerLevel level, InvasionData data) {
+        if (data.shipsDown < MAX_SHIPS) {
+            announce(level, "Hive ships destroyed: " + data.shipsDown + " of " + MAX_SHIPS, SoundEvents.ENDER_DRAGON_HURT);
+            sync(level);
+            return;
+        }
+        data.shipsDown = 0;
+        data.wave = 0;
+        data.pods.clear();
+        data.hearts.clear();
+        setPhase(level, data, REPRIEVE_PHASE);
+        data.nextTime = level.getGameTime() + 40 * 24000L;
+        announce(level, "THE HIVE FLEET IS BROKEN. The Overworld has won.", SoundEvents.UI_TOAST_CHALLENGE_COMPLETE);
+    }
+
+    private static final int REPRIEVE_PHASE = InvasionData.REPRIEVE;
 
     private static PhasePayload state(InvasionData data) {
         return new PhasePayload(data.phase, shipCount(data));
